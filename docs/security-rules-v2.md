@@ -587,3 +587,7 @@ Once the v2 schema is live, you can tighten rules to distinguish:
 ## Suggested next follow-up
 
 After adopting this document, the next useful artifact is a real `firestore.rules` file tailored to the current APTracker code paths.
+
+## Tugger routes (D1, September 2026)
+
+Tugger Studio uses the signed-session D1 API, not Firestore. The active-membership and admin rules live in `server/tugger-api.mjs` and are tested in `tests/tugger.test.mjs`. Drivers cannot read drafts or publish. Published revisions are immutable; run events are append-only and scoped to the verified UID and plant. SQL keys and indexes are defined in `docs/migrations/2026-09-21-tugger.sql`. No Firestore allow rule or index is introduced for this feature. See `docs/tugger-studio-implementation.md` for offline semantics and release steps.

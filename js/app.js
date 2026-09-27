@@ -1,3 +1,4 @@
+import { createProcessVariableEditor, renderProcessChanges } from './process-variable-editor.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getMessaging, getToken, isSupported as isMessagingSupported, onMessage } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
 import { alphaColor, esc, extFromContentType, localDateStr, parseDataUrlMeta } from "./app-utils.js";
@@ -3196,11 +3197,86 @@ function getActiveStatuses(issue) {
   return [primary, ...secondary];
 }
 
-// True if the issue has this status as display-summary OR secondary
+// Resolved solutions are verified fixes; active-issue notes are useful working drafts.
 function issueHasSharedSolution(issue) {
   const solution = issue?.solution?.current || issue?.solution || null;
-  return Boolean(String(solution?.text || '').trim());
+  return currentStatusKey(issue) === 'resolved' && (Boolean(String(solution?.text || '').trim()) || (Array.isArray(solution?.processChanges) && solution.processChanges.length > 0));
 }
+
+function issueHasLibrarySolution(issue) {
+  const solution = solutionLibrarySolution(issue);
+  return Boolean(solution) && (Boolean(String(solution?.text || '').trim()) || (Array.isArray(solution?.processChanges) && solution.processChanges.length > 0));
+}
+
+function solutionLibraryIsVerified(issue) { return currentStatusKey(issue) === 'resolved'; }
+
+let solutionLibraryPhotosOnly = false;
+function solutionLibrarySolution(issue) { return issue?.solution?.current || issue?.solution || null; }
+function solutionLibraryChanges(issue) {
+  const changes = solutionLibrarySolution(issue)?.processChanges;
+  return Array.isArray(changes) ? changes.filter(change => change && (change.name || change.variableId)) : [];
+}
+function renderSolutionLibrary() {
+  const grid = document.getElementById('solution-library-grid');
+  if (!grid) return;
+  const search = String(document.getElementById('solution-library-search')?.value || '').trim().toLowerCase();
+  const machine = document.getElementById('solution-library-machine')?.value || '';
+  const variable = document.getElementById('solution-library-variable')?.value || '';
+  const solutions = issues.filter(issue => {
+    if (!issueHasLibrarySolution(issue)) return false;
+    const current = solutionLibrarySolution(issue);
+    if (machine && String(issue.machine || '') !== machine) return false;
+    if (solutionLibraryPhotosOnly && !Array.isArray(current?.photos) || solutionLibraryPhotosOnly && !current.photos.length) return false;
+    const changes = solutionLibraryChanges(issue);
+    if (variable && !changes.some(change => change.variableId === variable || change.name === variable)) return false;
+    const haystack = `${issue.machine || ''} ${issue.note || ''} ${issue.description || ''} ${issue.issueType || issue.category || ''} ${current.text || ''} ${changes.map(change => `${change.name || ''} ${change.detail || ''}`).join(' ')}`.toLowerCase();
+    return !search || haystack.includes(search);
+  });
+  const count = document.getElementById('solution-library-count');
+  const verifiedCount = solutions.filter(solutionLibraryIsVerified).length;
+  const inProgressCount = solutions.length - verifiedCount;
+  if (count) count.textContent = `${solutions.length} solution${solutions.length === 1 ? '' : 's'} · ${verifiedCount} verified · ${inProgressCount} in progress`;
+  if (!solutions.length) { grid.innerHTML = '<div class="solution-library-empty">No solutions match those filters.<br><span>Try another machine or search for the issue category.</span></div>'; return; }
+  grid.innerHTML = solutions.map(issue => {
+    const current = solutionLibrarySolution(issue);
+    const changes = solutionLibraryChanges(issue);
+    const changeChips = changes.slice(0, 4).map(change => `<span class="solution-library-chip">${esc(change.name || change.variableId)}${change.after ? ` · ${esc(change.before || '—')} → ${esc(change.after)} ${esc(change.unit || '')}` : ''}</span>`).join('');
+    const category = issue.issueType || issue.category || currentStatusKey(issue) || 'Issue';
+    const date = current.sharedAt ? fmtDate(new Date(current.sharedAt)) : '';
+    const verified = solutionLibraryIsVerified(issue);
+    const stateClass = verified ? 'is-verified' : 'is-in-progress';
+    const stateLabel = verified ? '✓ Verified fix' : '◌ Work in progress';
+    return `<article class="solution-library-card ${stateClass}" tabindex="0" role="button" data-solution-issue-id="${esc(issue.id)}" aria-label="View ${verified ? 'verified' : 'in-progress'} solution for ${esc(issue.machine || 'issue')}">
+      <div class="solution-library-card-top"><span class="solution-library-machine">PRESS ${esc(issue.machine || '—')}</span><span class="solution-library-score">${stateLabel}</span></div>
+      <h3>${esc(issue.note || issue.description || 'Resolved issue')}</h3><p>${esc(current.text || (changes.length ? 'Changed process variables recorded.' : ''))}</p>
+      <div class="solution-library-chips">${changeChips}${Array.isArray(current.photos) && current.photos.length ? '<span class="solution-library-chip">📷 Photos</span>' : ''}</div>
+      <div class="solution-library-meta"><span>${esc(category)}${date ? ` · ${esc(date)}` : ''}</span><span>${verified ? 'View fix →' : 'View draft →'}</span></div>
+    </article>`;
+  }).join('');
+}
+function populateSolutionLibraryFilters() {
+  const machineSelect = document.getElementById('solution-library-machine');
+  const variableSelect = document.getElementById('solution-library-variable');
+  if (!machineSelect || !variableSelect) return;
+  const priorMachine = machineSelect.value, priorVariable = variableSelect.value;
+  const machines = [...new Set(issues.filter(issueHasLibrarySolution).map(issue => issue.machine).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
+  machineSelect.innerHTML = '<option value="">All machines</option>' + machines.map(machine => `<option value="${esc(machine)}">${esc(machine)}</option>`).join('');
+  const variables = new Map(); issues.filter(issueHasLibrarySolution).forEach(issue => solutionLibraryChanges(issue).forEach(change => variables.set(change.variableId || change.name, change.name || change.variableId)));
+  variableSelect.innerHTML = '<option value="">Any variable</option>' + [...variables.entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`).join('');
+  machineSelect.value = machines.includes(priorMachine) ? priorMachine : '';
+  variableSelect.value = variables.has(priorVariable) ? priorVariable : '';
+}
+window.openSolutionLibrary = () => { closeHeaderQuickMenu(); closeUserMenus(); populateSolutionLibraryFilters(); renderSolutionLibrary(); document.getElementById('solution-library')?.removeAttribute('hidden'); document.body.classList.add('solution-library-open'); document.getElementById('solution-library-search')?.focus(); };
+window.closeSolutionLibrary = () => { document.getElementById('solution-library')?.setAttribute('hidden', ''); document.body.classList.remove('solution-library-open'); };
+window.openSolutionLibraryIssue = issueId => { const id = String(issueId || ''); window.closeSolutionLibrary(); window.openSimilarFixIssue?.(encodeURIComponent(id)); };
+window.openSolutionLibraryForIssue = issueId => {
+  const issue = issues.find(candidate => candidate.id === issueId);
+  window.openSolutionLibrary?.();
+  if (!issue) return;
+  const machineSelect = document.getElementById('solution-library-machine');
+  if (machineSelect && [...machineSelect.options].some(option => option.value === issue.machine)) machineSelect.value = issue.machine;
+  renderSolutionLibrary();
+};
 
 function issueHasActiveStatus(issue, statusKey) {
   return getActiveStatuses(issue).some(s => s.statusKey === statusKey);
@@ -3523,6 +3599,10 @@ async function ensureIssueDetailsHydrated(issueId) {
 // ── APP LIFECYCLE HELPERS (Phase 1: structure-only refactor) ──
 function refreshVisibleData(options = {}) {
   renderIssues(options);
+  if (document.body.classList.contains('solution-library-open')) {
+    populateSolutionLibraryFilters();
+    renderSolutionLibrary();
+  }
   updatePressStates();
   updateStats();
 }
@@ -5841,6 +5921,8 @@ let issueLogView = (() => {
 let pendingPhotos = [];   // for add modal
 let logCatKey = null;
 let logCatSub = null;
+let duplicateIssueCandidates = [];
+let selectedDuplicateIssueId = '';
 let isSearchMode = false;
 let editPhotos = [];      // for edit modal (existing + new)
 let editTargetId = null;
@@ -8730,6 +8812,11 @@ function renderRowPanels() {
 
   let scoped = issueScope === 'mine' ? issues.filter(i => i.userId === currentUser?.uid) : issues;
   scoped = scoped.filter(periodFilter);
+  const highPriorityPressIds = new Set(
+    issues
+      .filter(issue => issue.highPriority)
+      .map(issue => toPressId(issue.machine || issue.machineCode))
+  );
 
   const STATUS_PILL_LABELS = Object.fromEntries(Object.keys(STATUSES).map(k => [k, getStatusDef(k).icon + ' ' + getStatusLabel(k, 'short')]));
   const ORDER = window._STATUS_ORDER.filter(k => k !== 'resolved');
@@ -8943,6 +9030,19 @@ function renderRowPanels() {
       btn.id = 'press-' + m.replace(/[\s.]/g, '_');
       btn.onclick = () => handlePressClick(m);
 
+      const hasHighPriority = highPriorityPressIds.has(toPressId(m));
+      if (hasHighPriority) {
+        btn.setAttribute('aria-label', `${m}, High Priority`);
+        const priorityBadge = document.createElement('span');
+        priorityBadge.className = 'press-btn-priority';
+        priorityBadge.setAttribute('aria-hidden', 'true');
+        const priorityFlame = document.createElement('img');
+        priorityFlame.src = 'icons/high-priority-flame.svg';
+        priorityFlame.alt = '';
+        priorityBadge.appendChild(priorityFlame);
+        btn.appendChild(priorityBadge);
+      }
+
       // Number label
       const numEl = document.createElement('span');
       numEl.className = 'press-btn-num';
@@ -9016,8 +9116,10 @@ function renderRowPanels() {
       // Mark presses not appearing in today's daily schedule
       if (unscheduledSet && !unscheduledSet.has(m)) {
         btn.classList.add('not-scheduled');
-        btn.title = 'Not scheduled';
       }
+      btn.title = [unscheduledSet && !unscheduledSet.has(m) ? 'Not scheduled' : '', hasHighPriority ? 'High Priority' : '']
+        .filter(Boolean)
+        .join(' · ');
       btns.appendChild(btn);
     });
     panel.appendChild(btns);
@@ -10387,6 +10489,7 @@ document.addEventListener('keydown', event => {
 
 window.closeModal = () => {
   if (isSearchMode) { closeSearch(); }
+  closeDuplicateIssueModal();
   syncIssueLogPrefsFromModal();
   setIssueMachinePickerOpen(false);
   document.getElementById('add-modal').classList.remove('visible');
@@ -10587,6 +10690,23 @@ document.getElementById('log-camera-btn')?.addEventListener('touchend', e => { e
 document.getElementById('log-camera-btn')?.addEventListener('click', () => { openIssuePhotoSourceMenu(false); document.getElementById('log-camera-input').click(); });
 document.getElementById('log-library-btn')?.addEventListener('touchend', e => { e.preventDefault(); openIssuePhotoSourceMenu(false); document.getElementById('log-library-input').click(); }, { passive: false });
 document.getElementById('log-library-btn')?.addEventListener('click', () => { openIssuePhotoSourceMenu(false); document.getElementById('log-library-input').click(); });
+document.getElementById('duplicate-issue-list')?.addEventListener('click', event => {
+  const card = event.target.closest?.('[data-duplicate-issue-id]');
+  if (!card) return;
+  selectedDuplicateIssueId = card.dataset.duplicateIssueId || '';
+  renderDuplicateIssueChoices();
+});
+document.getElementById('duplicate-issue-update-btn')?.addEventListener('click', () => {
+  if (!selectedDuplicateIssueId || !currentUserPermissions.canEditIssue) return;
+  const issueId = selectedDuplicateIssueId;
+  closeDuplicateIssueModal();
+  window.submitIssue({ existingIssueId: issueId, skipDuplicateCheck: true });
+});
+document.getElementById('duplicate-issue-new-btn')?.addEventListener('click', () => {
+  closeDuplicateIssueModal();
+  window.submitIssue({ skipDuplicateCheck: true });
+});
+document.getElementById('duplicate-issue-cancel')?.addEventListener('click', () => closeDuplicateIssueModal());
 
 // photos - add modal
 document.getElementById('log-camera-input').addEventListener('change', function () { handleFiles(this.files, pendingPhotos, 'photo-previews'); this.value = ''; });
@@ -10636,8 +10756,186 @@ function setSubmitting(on) {
     : getLogSubmitButtonLabel();
 }
 
+function currentShiftWindow(date = new Date(), schedule = getShiftSchedule(currentPlantId)) {
+  const entries = [...(Array.isArray(schedule) && schedule.length ? schedule : DEFAULT_SHIFT_SCHEDULE)]
+    .sort((a, b) => Number(a.startMinutes || 0) - Number(b.startMinutes || 0));
+  const shiftKey = getShiftForTime(date, entries);
+  const shiftIndex = Math.max(0, entries.findIndex(entry => entry.key === shiftKey));
+  const shift = entries[shiftIndex];
+  const nextShift = entries[(shiftIndex + 1) % entries.length];
+  const start = new Date(date);
+  start.setHours(0, Number(shift.startMinutes || 0), 0, 0);
+  if (date.getTime() < start.getTime()) start.setDate(start.getDate() - 1);
+  const durationMinutes = ((Number(nextShift.startMinutes || 0) - Number(shift.startMinutes || 0)) + (24 * 60)) % (24 * 60) || (24 * 60);
+  return { shiftKey, startMs: start.getTime(), endMs: start.getTime() + durationMinutes * 60 * 1000 };
+}
+
+function issueOpenedAtMs(issue = {}) {
+  const compatMs = compatTimestampMillis(issue.createdAt || issue.lifecycle?.openedAt || issue.openedAt);
+  if (compatMs) return compatMs;
+  const numericMs = Number(issue.timestamp || 0);
+  if (Number.isFinite(numericMs) && numericMs > 0) return numericMs;
+  const parsedMs = Date.parse(issue.dateTime || '');
+  return Number.isFinite(parsedMs) ? parsedMs : 0;
+}
+
+function activeIssuesForCurrentPressShift(machineCode, now = new Date()) {
+  const machine = String(machineCode || '').trim();
+  if (!machine) return [];
+  const windowInfo = currentShiftWindow(now);
+  const validDateKeys = new Set([localDateStr(new Date(windowInfo.startMs)), localDateStr(now)]);
+  return issues
+    .filter(issue => {
+      if (String(issue.machine || issue.machineCode || '').trim() !== machine) return false;
+      if (currentStatusKey(issue) === 'resolved' || issue.resolved || issue.lifecycle?.isResolved) return false;
+      const openedMs = issueOpenedAtMs(issue);
+      if (openedMs) return openedMs >= windowInfo.startMs && openedMs < windowInfo.endMs;
+      return String(issue.shift || '') === windowInfo.shiftKey && validDateKeys.has(String(issue.dateKey || issue.reportingDateKey || ''));
+    })
+    .sort((a, b) => {
+      const selectedStatus = logCatKey || 'open';
+      const statusDelta = Number(currentStatusKey(b) === selectedStatus) - Number(currentStatusKey(a) === selectedStatus);
+      return statusDelta || issueOpenedAtMs(b) - issueOpenedAtMs(a);
+    });
+}
+
+function relativeIssueAge(issue, nowMs = Date.now()) {
+  const openedMs = issueOpenedAtMs(issue);
+  if (!openedMs) return 'This shift';
+  const minutes = Math.max(0, Math.round((nowMs - openedMs) / 60000));
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return remainder ? `${hours}h ${remainder}m ago` : `${hours}h ago`;
+}
+
+function renderDuplicateIssueChoices() {
+  const list = document.getElementById('duplicate-issue-list');
+  if (!list) return;
+  list.innerHTML = duplicateIssueCandidates.map(issue => {
+    const statusKey = currentStatusKey(issue);
+    const statusLabel = getStatusLabel(statusKey, 'short');
+    const last = currentStatus(issue);
+    const latestNote = String(last?.note || '').trim();
+    const originalNote = String(issue.note || 'No description provided').trim();
+    const selected = issue.id === selectedDuplicateIssueId;
+    return `
+      <button class="duplicate-issue-card${selected ? ' selected' : ''}" type="button" role="radio" aria-checked="${selected}" data-duplicate-issue-id="${esc(issue.id)}" style="--duplicate-status-color:${esc(getStatusColor(statusKey))}">
+        <span class="duplicate-issue-card-head">
+          <span class="duplicate-issue-status">${esc(statusLabel)}</span>
+          <span class="duplicate-issue-age">Reported ${esc(relativeIssueAge(issue))}</span>
+        </span>
+        <span class="duplicate-issue-note">${esc(originalNote)}</span>
+        ${latestNote && latestNote !== originalNote ? `<span class="duplicate-issue-latest">Latest: ${esc(latestNote)}</span>` : ''}
+      </button>
+    `;
+  }).join('');
+}
+
+function closeDuplicateIssueModal() {
+  document.getElementById('duplicate-issue-modal')?.classList.remove('visible');
+  duplicateIssueCandidates = [];
+  selectedDuplicateIssueId = '';
+}
+
+function openDuplicateIssueModal(candidates, machineCode) {
+  duplicateIssueCandidates = [...(candidates || [])];
+  selectedDuplicateIssueId = duplicateIssueCandidates[0]?.id || '';
+  const title = document.getElementById('duplicate-issue-title');
+  const copy = document.getElementById('duplicate-issue-copy');
+  if (title) title.textContent = `Existing issue${duplicateIssueCandidates.length === 1 ? '' : 's'} on Press ${machineCode}`;
+  if (copy) copy.textContent = duplicateIssueCandidates.length === 1
+    ? 'Is this related to the active issue already reported during this shift?'
+    : 'Choose the related active issue, or create a separate issue.';
+  const canUpdate = Boolean(currentUserPermissions.canEditIssue);
+  const updateButton = document.getElementById('duplicate-issue-update-btn');
+  if (updateButton) updateButton.disabled = !canUpdate;
+  const permission = document.getElementById('duplicate-issue-permission');
+  if (permission) permission.hidden = canUpdate;
+  renderDuplicateIssueChoices();
+  document.getElementById('duplicate-issue-modal')?.classList.add('visible');
+  requestAnimationFrame(() => (canUpdate ? updateButton : document.getElementById('duplicate-issue-new-btn'))?.focus());
+}
+
+async function attachPhotosToExistingIssue(issueId, photos = []) {
+  if (!photos.length) return [];
+  const issue = issuesById.get(issueId) || issues.find(item => item.id === issueId);
+  if (!issue) throw new Error('The selected issue is no longer available.');
+  const cachedPhotos = attachmentPhotoCache.has(issueId)
+    ? attachmentPhotoCache.get(issueId)
+    : (Number(issue.photoCount || 0) > 0 ? await fetchAttachmentPhotos(issueId) : []);
+  if (DEMO_MODE) {
+    const mergedPhotos = [...(cachedPhotos || []), ...photos];
+    const nextIssue = { ...issue, photos: mergedPhotos, photoCount: mergedPhotos.length, updatedAt: new Date().toISOString(), updatedBy: currentActor() };
+    attachmentPhotoCache.set(issueId, mergedPhotos);
+    issuesById.set(issueId, nextIssue);
+    rebuildIssuesArrayFromMap();
+    refreshVisibleData();
+    return photos;
+  }
+  const uploadedPhotos = await uploadIssuePhotosToStorage(issueId, photos);
+  const mergedPhotos = [...(cachedPhotos || []), ...uploadedPhotos];
+  if (shouldUseSqlStagingReads(currentPlantId)) {
+    const latestIssue = issuesById.get(issueId) || issue;
+    const nextIssue = {
+      ...latestIssue,
+      photos: mergedPhotos,
+      photoCount: Number(latestIssue.photoCount || cachedPhotos?.length || 0) + uploadedPhotos.length,
+      updatedAt: new Date().toISOString(),
+      updatedBy: currentActor()
+    };
+    await commitSqlIssueWrite(issueId, nextIssue, {
+      attachments: sqlAttachmentPayloads(uploadedPhotos),
+      events: [sqlEventPayload('photo_attached', { count: uploadedPhotos.length, source: 'duplicate_issue_update' })],
+      permissionName: 'canEditIssue'
+    });
+  } else {
+    const batch = writeBatch(db);
+    batch.update(plantDoc('issues', issueId), {
+      photoCount: Number(issue.photoCount || cachedPhotos?.length || 0) + uploadedPhotos.length,
+      updatedAt: serverTimestamp(),
+      updatedBy: currentActor()
+    });
+    queueAttachmentDocs(batch, issueId, uploadedPhotos);
+    queueIssueEvent(batch, issueId, 'photo_attached', { count: uploadedPhotos.length, source: 'duplicate_issue_update' });
+    await batch.commit();
+  }
+  attachmentPhotoCache.set(issueId, mergedPhotos);
+  const latestIssue = issuesById.get(issueId) || issue;
+  issuesById.set(issueId, { ...latestIssue, photos: mergedPhotos, photoCount: mergedPhotos.length });
+  rebuildIssuesArrayFromMap();
+  refreshVisibleData();
+  awardGamification('photo_attached', { issueId, dedupeSuffix: `duplicate-update-${Date.now()}`, tags: ['photo:attached'] }).catch(e => console.warn('gamification photo award failed', e));
+  return uploadedPhotos;
+}
+
+async function addComposerUpdateToExistingIssue(issueId, { note, statusKey, subStatus, photos, dateTime }) {
+  const issue = issues.find(item => item.id === issueId);
+  if (!issue || currentStatusKey(issue) === 'resolved' || issue.resolved || issue.lifecycle?.isResolved) {
+    throw new Error('That issue is no longer active. Create a separate issue instead.');
+  }
+  if (guardOfflinePhotos(photos, 'Update photos')) return false;
+  const workflowId = await addStatusEntry(issueId, statusKey, subStatus, note, dateTime);
+  if (!workflowId) throw new Error('The update could not be added.');
+  const uploadedPhotos = await attachPhotosToExistingIssue(issueId, photos);
+  closeModal();
+  showActionFeedback({
+    type: 'status',
+    issueId,
+    machine: issue.machine || issue.machineCode || '',
+    label: 'Update added',
+    detail: `Updated Press ${issue.machine || issue.machineCode || ''}`
+  });
+  if (uploadedPhotos.length > 0) setTimeout(() => showPhotoActionFeedback(issueId, issuesById.get(issueId) || issue, uploadedPhotos.length), 520);
+  if (requiresSerialNumber(statusKey, subStatus)) {
+    setTimeout(() => openSerialModal(issueId, statusKey, subStatus, dateTime), 50);
+  }
+  return true;
+}
+
 // ── SUBMIT NEW ──
-window.submitIssue = async () => {
+window.submitIssue = async ({ skipDuplicateCheck = false, existingIssueId = '' } = {}) => {
   if (!currentUserPermissions.canCreateIssue) return;
   const selectedMachine = String(document.getElementById('issue-machine-select')?.value || '').trim();
   if (selectedMachine) currentMachine = selectedMachine;
@@ -10699,6 +10997,28 @@ window.submitIssue = async () => {
       createdAtIso: new Date().toISOString()
     };
     const localPhotos = pendingPhotos.map(p => ({ ...p }));
+    if (existingIssueId) {
+      const existingIssue = issues.find(issue => issue.id === existingIssueId);
+      const existingStatus = currentStatus(existingIssue || {});
+      const updateStatus = logCatKey || existingStatus?.status || currentStatusKey(existingIssue || {});
+      const updateSubStatus = logCatKey ? initialSubStatus : (existingStatus?.subStatus || '');
+      await addComposerUpdateToExistingIssue(existingIssueId, {
+        note,
+        statusKey: updateStatus,
+        subStatus: updateSubStatus,
+        photos: localPhotos,
+        dateTime: draft.statusDateTime
+      });
+      return;
+    }
+    if (!skipDuplicateCheck) {
+      const duplicateCandidates = activeIssuesForCurrentPressShift(currentMachine, d);
+      if (duplicateCandidates.length > 0) {
+        setSubmitting(false);
+        openDuplicateIssueModal(duplicateCandidates, currentMachine);
+        return;
+      }
+    }
     if (useDemoLocal) {
       const createdIssue = buildLocalIssuePayloadFromDraft(issueRef.id, draft, localPhotos);
       createdIssue.id = issueRef.id;
@@ -11011,20 +11331,27 @@ window.closeResolveModal = () => { document.getElementById('resolve-modal').clas
 
 let solutionTargetId = null;
 let solutionPhotos = [];
+let solutionSaving = false;
+const solutionProcessEditor = createProcessVariableEditor(document.getElementById('solution-process-editor'));
 window.openSolutionModal = id => {
+  if (solutionSaving) return;
   if (!currentUserPermissions.canEditIssue) return;
   const issue = issues.find(i => i.id === id);
-  if (!issue || currentStatusKey(issue) !== 'resolved') return;
+  if (!issue) return;
   solutionTargetId = id;
   const current = issue.solution?.current || issue.solution || {};
+  const isResolvedIssue = currentStatusKey(issue) === 'resolved';
   solutionPhotos = (current.photos || []).map(photo => ({ ...photo, name: photo.name || photo.fileName || 'solution-photo.jpg', dataUrl: photo.dataUrl || photo.downloadUrl || photo.url || '' }));
-  document.getElementById('solution-machine-label').textContent = `Press ${issue.machine} · shared with this plant`;
+  document.getElementById('solution-machine-label').textContent = `${currentStatusKey(issue) === 'resolved' ? 'Press ' + issue.machine + ' · shared with this plant' : 'Press ' + issue.machine + ' · document troubleshooting progress'}`;
+  document.getElementById('solution-modal-title').textContent = isResolvedIssue ? '💡 Share Solution' : '💡 Document Solution Progress';
   document.getElementById('solution-text').value = current.text || '';
-  document.getElementById('solution-save-btn').textContent = current.text ? 'Update Solution' : 'Share Solution';
+  solutionProcessEditor.reset(current.processChanges);
+  document.getElementById('solution-save-btn').disabled = false;
+  document.getElementById('solution-save-btn').textContent = current.text ? 'Update Solution Progress' : isResolvedIssue ? 'Share Solution' : 'Save Solution Progress';
   renderPreviews(solutionPhotos, 'solution-photo-previews');
   document.getElementById('solution-modal').classList.add('visible');
 };
-window.closeSolutionModal = () => { document.getElementById('solution-modal').classList.remove('visible'); solutionTargetId = null; solutionPhotos = []; };
+window.closeSolutionModal = () => { if (solutionSaving) return; solutionProcessEditor.reset(); document.getElementById('solution-modal').classList.remove('visible'); solutionTargetId = null; solutionPhotos = []; };
 window.openSolutionPhoto = (issueId, index) => {
   const issue = issues.find(i => i.id === issueId);
   const photos = issue?.solution?.current?.photos || issue?.solution?.photos || [];
@@ -11046,37 +11373,46 @@ window.openInlineIssueSolution = issueId => {
   });
 };
 window.saveIssueSolution = async () => {
+  if (solutionSaving || !currentUserPermissions.canEditIssue) return;
+  let processChanges;
+  try { processChanges = solutionProcessEditor.read(); } catch { return; }
   const text = document.getElementById('solution-text').value.trim();
-  if (!text) { document.getElementById('solution-text').focus(); return; }
   if (solutionPhotos.length > 5) { showGameToast('A solution can include up to five photos.'); return; }
   const issue = issues.find(i => i.id === solutionTargetId);
   if (!issue) return;
+  const savingPlantId = currentPlantId;
+  const savingIssueId = solutionTargetId;
   const btn = document.getElementById('solution-save-btn');
+  solutionSaving = true;
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Saving…';
   try {
     if (guardOfflinePhotos(solutionPhotos, 'Solution photos')) throw new Error('Solution photos require a connection.');
     const revisionId = `sol_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const photos = await uploadIssuePhotosToStorage(solutionTargetId, solutionPhotos);
-    const current = { revisionId, text, photos, photoCount: photos.length, sharedAt: new Date().toISOString(), sharedBy: currentActor() };
-    const eventType = (issue.solution?.current || issue.solution)?.text ? 'solution_updated' : 'solution_shared';
+    const photos = await uploadIssuePhotosToStorage(savingIssueId, solutionPhotos);
+    if (currentPlantId !== savingPlantId || solutionTargetId !== savingIssueId) throw new Error('Plant or solution changed during upload. Reopen the solution and try again.');
+    const current = { revisionId, text, processChanges, photos, photoCount: photos.length, sharedAt: new Date().toISOString(), sharedBy: currentActor() };
+    const priorSolution = issue.solution?.current || issue.solution || {};
+    const eventType = priorSolution.text || (Array.isArray(priorSolution.processChanges) && priorSolution.processChanges.length) ? 'solution_updated' : 'solution_shared';
     if (shouldUseSqlStagingReads(currentPlantId)) {
       const nextIssue = applyIssuePatchLocally(issue, { solution: { current }, updatedAt: new Date().toISOString(), updatedBy: currentActor() });
       nextIssue.id = solutionTargetId;
       await commitSqlIssueWrite(solutionTargetId, nextIssue, {
         permissionName: 'canEditIssue',
         attachments: sqlAttachmentPayloads(photos, 'solution_photo', revisionId),
-        events: [sqlEventPayload(eventType, { revisionId, text, photoCount: photos.length, photos: photos.map(p => ({ storagePath:p.storagePath, fileName:p.name || p.fileName || '' })) })]
+        events: [sqlEventPayload(eventType, { revisionId, text, processChanges, photoCount: photos.length, photos: photos.map(p => ({ storagePath:p.storagePath, fileName:p.name || p.fileName || '' })) })]
       });
     } else {
       const batch = writeBatch(db);
       batch.update(plantDoc('issues', solutionTargetId), { solution: { current }, updatedAt: serverTimestamp(), updatedBy: currentActor() });
       queuePlantAttachmentDocs(batch, currentPlantId, solutionTargetId, photos, 'solution_photo', revisionId);
-      queuePlantIssueEvent(batch, currentPlantId, solutionTargetId, eventType, { revisionId, text, photoCount: photos.length, photos: photos.map(p => ({ storagePath:p.storagePath, fileName:p.name || p.fileName || '' })) });
+      queuePlantIssueEvent(batch, currentPlantId, solutionTargetId, eventType, { revisionId, text, processChanges, photoCount: photos.length, photos: photos.map(p => ({ storagePath:p.storagePath, fileName:p.name || p.fileName || '' })) });
       await batch.commit();
       issuesById.set(solutionTargetId, { ...issue, solution: { current } }); rebuildIssuesArrayFromMap(); refreshVisibleData();
     }
+    solutionSaving = false;
     closeSolutionModal();
-  } catch (e) { setSyncStatus('err', 'Solution not saved: ' + e.message); btn.disabled = false; btn.textContent = 'Share Solution'; }
+  } catch (e) { setSyncStatus('err', 'Solution not saved: ' + e.message); btn.disabled = false; btn.textContent = issue && currentStatusKey(issue) === 'resolved' ? 'Share Solution' : 'Save Solution Progress'; }
+  finally { solutionSaving = false; }
 };
 document.getElementById('solution-photo-input')?.addEventListener('change', e => handleFiles(Array.from(e.target.files || []).slice(0, Math.max(0, 5 - solutionPhotos.length)), solutionPhotos, 'solution-photo-previews'));
 document.getElementById('solution-photo-dropzone')?.addEventListener('click', () => document.getElementById('solution-photo-input')?.click());
@@ -12996,7 +13332,9 @@ window.deleteIssue = async id => {
     return;
   }
   if (!currentUserPermissions.canEditIssue) return;
-  if (!confirm('Delete this issue permanently?')) return;
+  const issue = issuesById.get(id) || issues.find(candidate => candidate.id === id);
+  const pressLabel = String(issue?.machine || issue?.machineCode || 'Unknown Press').trim() || 'Unknown Press';
+  if (!confirm(`${pressLabel} : Delete Issue Permanently?`)) return;
   try {
     if (shouldUseSqlStagingReads(currentPlantId)) {
       const cachedIssue = issuesById.get(id);
@@ -13609,6 +13947,19 @@ function renderIssues(options = {}) {
     const canEdit = currentUserPermissions.canEditIssue && !isLocalIssue;
     const solution = issue.solution?.current || issue.solution || null;
     const solutionPhotos = Array.isArray(solution?.photos) ? solution.photos : [];
+    const hasSolutionProgress = !!(solution && (
+      String(solution.text || '').trim() ||
+      (Array.isArray(solution.processChanges) && solution.processChanges.length) ||
+      solutionPhotos.length
+    ));
+    const isResolvedIssue = currentKey === 'resolved';
+    const solutionMeta = `${esc(solution?.sharedBy?.name || solution?.sharedByName || '')}${solution?.sharedAt ? ` · ${esc(fmtDate(new Date(solution.sharedAt)))}` : ''}`;
+    const solutionDetailsHtml = hasSolutionProgress ? `
+      <div class="solution-card-head">${isResolvedIssue ? '💡 Shared solution' : '💡 Solution progress <span class="solution-progress-state">In progress</span>'}<span class="solution-card-meta">${solutionMeta}</span></div>
+      ${solution?.text ? `<div class="solution-card-text">${esc(solution.text)}</div>` : ''}
+      ${renderProcessChanges(solution?.processChanges)}
+      ${solutionPhotos.length ? `<div class="solution-photo-strip">${solutionPhotos.map((photo, index) => `<img class="solution-photo-thumb" src="${esc(photo.downloadUrl || photo.dataUrl || photo.url || '')}" alt="Solution photo ${index + 1}" onclick="event.stopPropagation(); openSolutionPhoto('${issue.id}',${index})">`).join('')}</div>` : ''}
+    ` : '';
 
     // Build timeline entries HTML — reversed so newest is on top
     const timelineEntries = [...displayHistory].reverse().map((entry, displayIdx) => {
@@ -13636,7 +13987,7 @@ function renderIssues(options = {}) {
       const wfBadgeLabel = entryWorkflowState
         ? `${wfCfg.icon} ${wfCfg.label.toUpperCase()}`
         : `— NOT STARTED`;
-      const resolvedSolutionToggle = isResolvedEntry && solution?.text
+      const resolvedSolutionToggle = isResolvedIssue && isResolvedEntry && hasSolutionProgress
         ? `<button class="tl-solution-icon" type="button" onclick="event.stopPropagation(); toggleInlineSolution('${issue.id}')" title="View shared solution" aria-label="View shared solution">💡</button>`
         : (isResolvedEntry && canEdit
           ? `<button class="tl-solution-icon" type="button" onclick="event.stopPropagation(); openSolutionModal('${issue.id}')" title="Add shared solution" aria-label="Add shared solution">＋</button>`
@@ -13694,11 +14045,7 @@ function renderIssues(options = {}) {
           <div class="tl-time">${entry.dateTime || ''}${entry.by ? ' — ' + esc(entry.by) : ''}</div>
           ${entry.note ? `<div class="tl-note-text">"${esc(entry.note)}"</div>` : ''}
           ${Array.isArray(entry.photos) && entry.photos.length ? `<div class="issue-photos" style="margin-top:6px;">${entry.photos.map((p, i) => `<img class="issue-photo-thumb" src="${esc(p.downloadURL || p.dataUrl || '')}" loading="lazy" alt="${esc(p.name || `Status photo ${i + 1}`)}" onclick="openLightbox(${i}, [${entry.photos.map(sp => `{url:'${esc(sp.downloadURL || sp.dataUrl || '')}',takenAt:'${esc(sp.takenAt || sp.timestamp || '')}',uploadedAt:'${esc(sp.uploadedAt || sp.createdAt || '')}'}`).join(',')}])">`).join('')}</div>` : ''}
-          ${isResolvedEntry && solution?.text ? `<div class="solution-card-block solution-in-resolved" id="inline-solution-${issue.id}" hidden>
-            <div class="solution-card-head">💡 Shared solution <span class="solution-card-meta">${esc(solution.sharedBy?.name || solution.sharedByName || '')}${solution.sharedAt ? ` · ${esc(fmtDate(new Date(solution.sharedAt)))}` : ''}</span></div>
-            <div class="solution-card-text">${esc(solution.text)}</div>
-            ${solutionPhotos.length ? `<div class="solution-photo-strip">${solutionPhotos.map((photo, index) => `<img class="solution-photo-thumb" src="${esc(photo.downloadUrl || photo.dataUrl || photo.url || '')}" alt="Solution photo ${index + 1}" onclick="event.stopPropagation(); openSolutionPhoto('${issue.id}',${index})">`).join('')}</div>` : ''}
-          </div>` : ''}
+          ${isResolvedIssue && isResolvedEntry && hasSolutionProgress ? `<div class="solution-card-block solution-in-resolved" id="inline-solution-${issue.id}" hidden>${solutionDetailsHtml}</div>` : ''}
           <div class="tl-actions">
             ${workflowHistoryButton}
             ${currentUserPermissions.canEditIssue ? `
@@ -13750,42 +14097,32 @@ function renderIssues(options = {}) {
     const priorityButtonHtml = issue.highPriority
       ? `<button class="priority-btn priority-btn-header active" onclick="event.stopPropagation(); ${isLocalIssue ? '' : `togglePriority('${issue.id}')`}" ${isLocalIssue ? 'disabled' : ''} title="${isLocalIssue ? 'Sync before changing priority' : 'Remove high priority'}">!</button>`
       : '';
-    const solutionActionHtml = currentKey === 'resolved' && canEdit && !isLocalIssue
-      ? `<button class="btn btn-success" onclick="event.stopPropagation(); openSolutionModal('${issue.id}')">💡 ${solution?.text ? 'Edit Solution' : 'Solution'}</button>`
+    const solutionHeaderButtonHtml = hasSolutionProgress
+      ? `<button class="tl-solution-icon issue-solution-header-icon${isResolvedIssue ? '' : ' is-in-progress'}" type="button" onclick="event.stopPropagation(); openInlineIssueSolution('${issue.id}')" title="View documented ${isResolvedIssue ? 'solution' : 'solution progress'}" aria-label="View documented ${isResolvedIssue ? 'solution' : 'solution progress'}">💡</button>`
       : '';
-    const solutionHeaderButtonHtml = currentKey === 'resolved' && solution?.text
-      ? `<button class="tl-solution-icon issue-solution-header-icon" type="button" onclick="event.stopPropagation(); openInlineIssueSolution('${issue.id}')" title="View shared solution" aria-label="View shared solution">💡</button>`
-      : '';
-    const similarFixesState = issueSimilarFixes.get(issue.id);
-    const similarFixesLoading = !!similarFixesState?.loading;
-    const hasSavedSimilarFixes = hasSavedIssueSimilarFixes(issue);
     const issueActionToolbarHtml = `<div class="issue-card-action-toolbar" aria-label="Issue actions">
-      <div class="issue-card-action-start">
-        <button class="issue-card-icon-btn similar-fixes${hasSavedSimilarFixes ? ' has-results' : ''}" id="similar-fixes-btn-${issue.id}" type="button" onclick="event.stopPropagation(); openSimilarFixesModal('${encodeURIComponent(issue.id)}')" ${similarFixesLoading ? 'disabled' : ''} title="${hasSavedSimilarFixes ? 'View similar fixes' : 'Find similar fixes'}" aria-label="${hasSavedSimilarFixes ? 'View similar fixes' : 'Find similar fixes'}">${similarFixesButtonContent(similarFixesLoading)}</button>
-        <button class="issue-card-icon-btn timer${!hasTimer ? ' inactive' : reminderState?.isPaused ? ' paused' : isTimerOverdue ? ' overdue alarm-dismiss-btn' : ''}" type="button" onclick="event.stopPropagation(); ${isTimerOverdue ? `dismissOverdueIssueReminder('${issue.id}')` : `openIssueReminderModal('${issue.id}')`}" title="${isTimerOverdue ? 'Dismiss expired alarm' : hasTimer ? 'Modify check-back timer' : 'Set check-back timer'}" aria-label="${isTimerOverdue ? 'Dismiss expired alarm' : hasTimer ? 'Modify check-back timer' : 'Set check-back timer'}">
-          <img src="icons/timer.svg" alt="" aria-hidden="true">
-          ${hasTimer ? `<span class="issue-card-icon-badge" data-reminder-id="${issue.id}">${isTimerOverdue ? '!' : formatReminderClock(reminderState)}</span>` : ''}
-        </button>
-      </div>
-      <div class="issue-card-action-center">
-        ${canEdit && !pend.categoryPickerOpen && pend.status === undefined ? `<button class="issue-card-icon-btn add-category" type="button" onclick="openPendingCategoryDrawer('${issue.id}')" aria-label="Add category" title="Add category"><span aria-hidden="true">+</span></button>` : ''}
-      </div>
-      <div class="issue-card-action-end">
-        ${canEdit ? `<button class="issue-card-icon-btn edit" type="button" onclick="openEditModal('${issue.id}')" aria-label="Edit issue" title="Edit issue"><img src="icons/edit-note.svg" alt="" aria-hidden="true"></button>` : ''}
-        ${canEdit && !DEMO_MODE ? `<button class="issue-card-icon-btn delete" type="button" onclick="deleteIssue('${issue.id}')" aria-label="Delete issue" title="Delete issue"><img src="icons/trash-can.svg" alt="" aria-hidden="true"></button>` : ''}
-      </div>
+      <button class="issue-card-icon-btn timer${!hasTimer ? ' inactive' : reminderState?.isPaused ? ' paused' : isTimerOverdue ? ' overdue alarm-dismiss-btn' : ''}" type="button" onclick="event.stopPropagation(); ${isTimerOverdue ? `dismissOverdueIssueReminder('${issue.id}')` : `openIssueReminderModal('${issue.id}')`}" title="${isTimerOverdue ? 'Dismiss expired alarm' : hasTimer ? 'Modify check-back timer' : 'Set check-back timer'}" aria-label="${isTimerOverdue ? 'Dismiss expired alarm' : hasTimer ? 'Modify check-back timer' : 'Set check-back timer'}">
+        <img src="icons/timer.svg" alt="" aria-hidden="true"><span class="issue-card-icon-label">Timer</span>
+        ${hasTimer ? `<span class="issue-card-icon-badge" data-reminder-id="${issue.id}">${isTimerOverdue ? '!' : formatReminderClock(reminderState)}</span>` : ''}
+      </button>
+      <button class="issue-card-icon-btn proven-fixes" type="button" onclick="event.stopPropagation(); openSolutionModal('${issue.id}')" title="Document solution progress and process changes" aria-label="Document fixes"><span class="issue-card-icon-emoji" aria-hidden="true">💡</span><span class="issue-card-icon-label">Fixes</span></button>
+      ${canEdit ? `<button class="issue-card-icon-btn photo" type="button" onclick="event.stopPropagation(); openEditModal('${issue.id}').then(() => document.getElementById('edit-photo-camera-input')?.click())" title="Take a photo for this issue" aria-label="Add photo"><img src="icons/take-photo.svg" alt="" aria-hidden="true"><span class="issue-card-icon-label">Photo</span></button>` : ''}
+      ${canEdit ? `<button class="issue-card-icon-btn edit" type="button" onclick="event.stopPropagation(); openEditModal('${issue.id}')" aria-label="Edit issue" title="Edit issue"><img src="icons/edit-note.svg" alt="" aria-hidden="true"><span class="issue-card-icon-label">Edit</span></button>` : ''}
+      ${canEdit && !DEMO_MODE ? `<button class="issue-card-icon-btn delete" type="button" onclick="event.stopPropagation(); deleteIssue('${issue.id}')" aria-label="Delete issue" title="Delete issue"><img src="icons/trash-can.svg" alt="" aria-hidden="true"><span class="issue-card-icon-label">Delete</span></button>` : ''}
     </div>`;
-    const resolveHtml = `<div class="status-timeline">
+    const statusTimelineHtml = `<div class="status-timeline">
       <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--color-text-muted, var(--text2));margin-bottom:8px;">Status History</div>
       <div class="tl-list">
         ${timelineEntries}
       </div>
       ${addRowHtml}
-    </div>
-    <div class="issue-footer-actions" style="margin-top:10px;">
-      ${solutionActionHtml}
+    </div>`;
+    const issueFooterActionsHtml = `<div class="issue-footer-actions" style="margin-top:10px;">
       ${issueActionToolbarHtml}
     </div>`;
+    const activeSolutionProgressHtml = hasSolutionProgress && !isResolvedIssue
+      ? `<div class="solution-card-block solution-in-progress" id="inline-solution-${issue.id}" hidden>${solutionDetailsHtml}</div>`
+      : '';
 
     const submitterHtml = issue.userName ? `<span class="issue-submitter">${esc(issue.userName.split(' ')[0])}${isMyIssue ? ' (you)' : ''}</span>` : '';
     const createdAtLabel = formatIssueCreatedAtLabel(issue);
@@ -14050,7 +14387,9 @@ function renderIssues(options = {}) {
         ${issueQualityDefectHtml}
         ${photosHtml}
         <div class="divider"></div>
-        ${resolveHtml}
+        ${statusTimelineHtml}
+        ${activeSolutionProgressHtml}
+        ${issueFooterActionsHtml}
       </div>
       </div>`;
     restoreIssueSimilarFixes(issue);
@@ -15960,6 +16299,7 @@ function closeUserDropdownOnly() {
 function handleShellAction(action, value, trigger, event) {
   switch (action) {
     case 'go-home':
+      window.closeSolutionLibrary?.();
       closeHeaderQuickMenu();
       closeUserMenus();
       closeSortDropdown();
@@ -15991,6 +16331,12 @@ function handleShellAction(action, value, trigger, event) {
       closeUserMenus();
       window.openSharedLibraryWiki?.();
       break;
+    case 'open-solution-library':
+      window.openSolutionLibrary?.();
+      break;
+    case 'close-solution-library':
+      window.closeSolutionLibrary?.();
+      break;
     case 'open-notes-modal':
       closeHeaderQuickMenu();
       closeUserMenus();
@@ -16005,6 +16351,11 @@ function handleShellAction(action, value, trigger, event) {
       closeHeaderQuickMenu();
       closeUserMenus();
       window.openRoleAlertInboxModal?.();
+      break;
+    case 'open-tugger-routes':
+      closeHeaderQuickMenu();
+      closeUserMenus();
+      window.location.href = `tugger-routes.html?plant=${encodeURIComponent(currentPlantId || '')}`;
       break;
     case 'open-role-prefs':
       closeUserMenus();
@@ -17685,6 +18036,24 @@ document.getElementById('machine-filter').addEventListener('change', () => {
 document.getElementById('status-filter').addEventListener('change', () => { updateStatPillStyles(); renderIssues(); updateFilterBadge(); completeDemoGuideStep('filters'); });
 document.getElementById('solution-filter')?.addEventListener('change', () => { renderIssues(); updateFilterBadge(); completeDemoGuideStep('filters'); });
 
+document.getElementById('solution-library-search')?.addEventListener('input', renderSolutionLibrary);
+document.getElementById('solution-library-machine')?.addEventListener('change', renderSolutionLibrary);
+document.getElementById('solution-library-variable')?.addEventListener('change', renderSolutionLibrary);
+document.getElementById('solution-library-photos')?.addEventListener('click', event => {
+  solutionLibraryPhotosOnly = !solutionLibraryPhotosOnly;
+  event.currentTarget.textContent = `Photos: ${solutionLibraryPhotosOnly ? 'Yes' : 'Any'}`;
+  renderSolutionLibrary();
+});
+document.getElementById('solution-library-grid')?.addEventListener('click', event => {
+  const card = event.target.closest('[data-solution-issue-id]');
+  if (card) window.openSolutionLibraryIssue(card.dataset.solutionIssueId);
+});
+document.getElementById('solution-library-grid')?.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  const card = event.target.closest('[data-solution-issue-id]');
+  if (card) { event.preventDefault(); window.openSolutionLibraryIssue(card.dataset.solutionIssueId); }
+});
+
 // ── SORT DROPDOWN ──
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest first' },
@@ -17817,6 +18186,7 @@ window.setIssueRowScope = s => {
 };
 
 document.getElementById('add-modal').addEventListener('click', e => { if (e.target === document.getElementById('add-modal')) closeModal(); });
+document.getElementById('duplicate-issue-modal')?.addEventListener('click', e => { if (e.target === e.currentTarget) closeDuplicateIssueModal(); });
 document.getElementById('edit-modal').addEventListener('click', e => { if (e.target === document.getElementById('edit-modal')) closeEditModal(); });
 document.getElementById('resolve-modal').addEventListener('click', e => { if (e.target === document.getElementById('resolve-modal')) closeResolveModal(); });
 document.getElementById('reopen-modal').addEventListener('click', e => { if (e.target === document.getElementById('reopen-modal')) closeReopenModal(); });
@@ -17832,6 +18202,7 @@ const MOBILE_MODAL_SWIPE_BREAKPOINT = 700;
 const MOBILE_MODAL_SWIPE_CLOSES = {
   'add-modal': () => window.closeModal?.(),
   'add-modal-frame': () => window.closeModal?.(),
+  'duplicate-issue-modal': () => closeDuplicateIssueModal(),
   'edit-modal': () => window.closeEditModal?.(),
   'resolve-modal': () => window.closeResolveModal?.(),
   'reopen-modal': () => window.closeReopenModal?.(),
@@ -18193,7 +18564,14 @@ document.addEventListener('pointermove', _mobileModalSwipeMove, true);
 document.addEventListener('pointerup', _mobileModalSwipeEnd, true);
 document.addEventListener('pointercancel', _mobileModalSwipeEnd, true);
 
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeEditModal(); closeResolveModal(); closeReopenModal(); closeLightbox(); closeSortDropdown(); closeExportModal(); closeSerialModal(); closeEditStatusModal(); closeNotesModal(); closeResponseEscalationModal(); window.closeSimilarFixesModal?.(); closeSmsComposer(true); window.closeMessagingModal?.(); window.closeConversation?.(); closeAppearanceModal(); closeThemeEditor(); closeRolePreferencesModal(); closeRoleAlertInboxModal(); closeShortcutsOverlay(); } });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (document.getElementById('duplicate-issue-modal')?.classList.contains('visible')) {
+    closeDuplicateIssueModal();
+    return;
+  }
+  closeModal(); closeEditModal(); closeResolveModal(); closeReopenModal(); closeLightbox(); closeSortDropdown(); closeExportModal(); closeSerialModal(); closeEditStatusModal(); closeNotesModal(); closeResponseEscalationModal(); window.closeSimilarFixesModal?.(); closeSmsComposer(true); window.closeMessagingModal?.(); window.closeConversation?.(); closeAppearanceModal(); closeThemeEditor(); closeRolePreferencesModal(); closeRoleAlertInboxModal(); closeShortcutsOverlay();
+});
 
 document.getElementById('theme-editor-modal')?.addEventListener('click', e => {
   const modal = document.getElementById('theme-editor-modal');
@@ -19236,6 +19614,13 @@ document.getElementById('admin-page-btn')?.addEventListener('click', e => {
   document.getElementById('user-dropdown')?.classList.remove('visible');
   document.getElementById('user-pill')?.classList.remove('open');
   openEmbeddedAdminPortal();
+});
+
+document.getElementById('tugger-routes-btn')?.addEventListener('click', e => {
+  e.stopPropagation();
+  document.getElementById('user-dropdown')?.classList.remove('visible');
+  document.getElementById('user-pill')?.classList.remove('open');
+  window.location.href = `tugger-routes.html?plant=${encodeURIComponent(currentPlantId || '')}`;
 });
 
 function openEmbeddedAdminPortal() {

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import process from 'node:process';
 import {
@@ -167,6 +168,15 @@ await ensureIndex(
    ON issues (plant_id, timer_notification_status, timer_due_at_ms)
    WHERE timer_enabled = 1;`
 );
+
+// Keep the route migration available through the existing schema repair workflow.
+const tuggerMigration = readFileSync(path.join(repoRoot, 'docs/migrations/2026-09-21-tugger.sql'), 'utf8');
+for (const statement of tuggerMigration.replace(/--[^\n]*/g, '').split(';').map(s => s.trim()).filter(Boolean)) {
+  const table = statement.match(/^CREATE TABLE IF NOT EXISTS (\w+)/);
+  const index = statement.match(/^CREATE INDEX IF NOT EXISTS (\w+)/);
+  if (table) await ensureTable(table[1], statement + ';');
+  if (index) await ensureIndex(index[1], statement + ';');
+}
 
 if (!pendingStatements.length) {
   console.log(JSON.stringify({

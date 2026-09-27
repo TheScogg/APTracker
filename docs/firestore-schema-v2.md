@@ -1192,3 +1192,7 @@ That means:
 - `issues/{issueId}/events/*` is the audit trail
 
 This is the right balance for a floor operations app where current state must be cheap to read.
+
+## Tugger map and route storage
+
+The implemented tugger editor/viewer stores data in D1 through the existing app-session API. It does not add Firestore collections. `tugger_drafts`, `tugger_revisions`, and `tugger_run_events` are documented in `docs/tugger-studio-implementation.md` and defined in the canonical SQL schema and `docs/migrations/2026-09-21-tugger.sql`. Earlier proposed Firestore tugger paths in the design document are superseded by this implementation.

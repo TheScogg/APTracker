@@ -56,3 +56,6 @@ self.addEventListener('notificationclick', event => {
     })
   );
 });
+
+// Offline tugger viewer shares this registration with existing notifications.
+importScripts('/js/tugger/offline-sw.js');

@@ -28,10 +28,10 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
-<script src="./js/build-info.js?v=ae6b313-3694434d"></script>
+<script src="./js/build-info.js?v=1659024-5dab762d"></script>
 <script src="./js/fcm-config.js?v=ae083d6"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="./css/styles.css?v=ae6b313-3694434d">
+<link rel="stylesheet" href="./css/styles.css?v=1659024-5dab762d">
 </head>
 <body>
 
@@ -86,7 +86,7 @@
   <div id="sync-banner" class="visible">
     <div class="sync-dot" id="sync-dot"></div>
     <span id="sync-text" aria-live="polite">Connecting…</span>
-    <span id="app-version-indicator" class="app-version-indicator" title="Current commit version">rev: ae6b313</span>
+    <span id="app-version-indicator" class="app-version-indicator" title="Current commit version">rev: 1659024</span>
     <span id="firestore-io-indicator" class="firestore-io-indicator" title="Estimated Firestore operations for this session">R:0 W:0</span>
   </div>
 
@@ -122,6 +122,7 @@
           <span id="role-alert-icon" class="role-alert-icon" aria-hidden="true">!</span>
           <span class="msg-btn-badge" id="role-alert-badge" data-role-alert-badge style="display:none;">0</span>
         </button>
+        <button class="sort-dropdown-btn solution-library-header-btn" id="solution-library-btn-header" type="button" data-shell-action="open-solution-library" aria-label="Solution Library" title="Solution Library">💡</button>
       </div>
 
       <button class="sort-dropdown-btn header-quick-menu-btn" id="header-quick-menu-btn" type="button" data-shell-action="toggle-header-quick-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="header-quick-menu" aria-label="Quick tools: Wiki, Notes, Todos, Messages, Alerts" title="Quick tools: Wiki, Notes, Todos, Messages, Alerts">
@@ -183,6 +184,20 @@
             <span class="header-quick-item-sub">Category tasks</span>
           </span>
         </button>
+        <button class="header-quick-item" type="button" data-shell-action="open-tugger-routes" role="menuitem">
+          <span class="header-quick-item-icon header-quick-item-icon-routes" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 20 20" fill="none"><path d="M5 16V4M15 16V4M5 6h10M5 14h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="m7 9 2-2 2 2M13 11l-2 2-2-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="header-quick-item-copy">
+            <span class="header-quick-item-title">Tugger Routes</span>
+            <span class="header-quick-item-sub">Routes and map editor</span>
+          </span>
+        </button>
+        <button class="header-quick-item" type="button" data-shell-action="open-solution-library" role="menuitem">
+          <span class="header-quick-item-icon header-quick-item-icon-solutions" aria-hidden="true">💡</span>
+          <span class="header-quick-item-copy">
+            <span class="header-quick-item-title">Solution Library</span>
+            <span class="header-quick-item-sub">Previous proven fixes</span>
+          </span>
+        </button>
       </div>
     </div>
 
@@ -232,6 +247,10 @@
           <button class="user-dropdown-item" id="role-prefs-btn" type="button" data-shell-action="open-role-prefs">
             <span class="ud-item-icon"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.2 13 4.5v3.2c0 3-2 5.3-5 6.1-3-.8-5-3.1-5-6.1V4.5l5-2.3Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6 8.1 7.3 9.4 10.2 6.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
             <span data-i18n="nav.alertCategories">Alert Categories</span>
+          </button>
+          <button class="user-dropdown-item" id="tugger-routes-btn" type="button">
+            <span class="ud-item-icon"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 12.5V3.5M13 12.5V3.5M3 5.5h10M3 10.5h10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="m5 7.5 2-2 2 2M11 8.5l-2 2-2-2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span>Tugger Routes</span>
           </button>
         </div>
 
@@ -436,7 +455,7 @@
     </div>
   </div>
 
-  <div class="section-header">
+  <div class="section-header" id="floor-section-header">
     <span id="floor-map-label" data-i18n="floor.title">FLOOR MAP</span>
     <div class="map-controls">
       <div class="map-mode-toggle">
@@ -451,7 +470,7 @@
   </div>
   <div class="section-divider"></div>
 
-  <div class="issues-section">
+  <div class="issues-section" id="issues-section">
     <div class="issues-header">
       <div class="issues-title-wrap">
         <div class="issues-title" data-i18n="issues.title">ISSUE LOG</div>
@@ -507,6 +526,22 @@
       <div class="empty-state"><div class="empty-state-icon">🔄</div><div class="empty-state-text" data-i18n="issues.connecting">Connecting…</div></div>
     </div>
   </div>
+
+  <section class="solution-library" id="solution-library" hidden aria-labelledby="solution-library-title">
+    <div class="solution-library-head">
+      <div><div class="issues-title" id="solution-library-title">SOLUTION LIBRARY</div><div class="solution-library-subtitle">Find verified fixes and useful work-in-progress solutions by machine, problem, or process change.</div></div>
+      <button class="btn btn-ghost solution-library-back-btn" type="button" data-shell-action="close-solution-library"><span aria-hidden="true">←</span> Back to issue log</button>
+    </div>
+    <div class="solution-library-toolbar">
+      <input class="search-box solution-library-search" id="solution-library-search" type="search" placeholder="Search machine, problem, or process variable…" aria-label="Search solutions">
+      <select class="solution-library-select" id="solution-library-machine" aria-label="Filter solutions by machine"><option value="">All machines</option></select>
+      <select class="solution-library-select" id="solution-library-variable" aria-label="Filter solutions by process variable"><option value="">Any variable</option></select>
+      <button class="btn btn-ghost" type="button" id="solution-library-photos">Photos: Any</button>
+    </div>
+    <div class="solution-library-count" id="solution-library-count" aria-live="polite"></div>
+    <div class="solution-library-legend" aria-label="Solution status legend"><span class="solution-library-legend-item is-verified"><i></i> Verified fix</span><span class="solution-library-legend-item is-in-progress"><i></i> Work in progress</span></div>
+    <div class="solution-library-grid" id="solution-library-grid"></div>
+  </section>
 
   <footer class="app-footer">© 2026 AP-Tracker. All rights reserved.</footer>
 
@@ -590,6 +625,22 @@
         <button class="btn btn-ghost" id="cancel-btn" onclick="closeModal()" data-i18n="common.cancel">Cancel</button>
         <button class="btn btn-primary" id="submit-btn" onclick="submitIssue()">⚠ <span data-i18n="issue.submit">Log Issue</span></button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- EXISTING ISSUE CHOICE -->
+<div class="modal-overlay" id="duplicate-issue-modal" role="presentation">
+  <div class="modal duplicate-issue-modal" role="dialog" aria-modal="true" aria-labelledby="duplicate-issue-title" aria-describedby="duplicate-issue-copy">
+    <div class="duplicate-issue-kicker">POSSIBLE DUPLICATE</div>
+    <div class="modal-title duplicate-issue-title" id="duplicate-issue-title">Existing issue on this press</div>
+    <p class="duplicate-issue-copy" id="duplicate-issue-copy">Is this related to an issue already reported during this shift?</p>
+    <div class="duplicate-issue-list" id="duplicate-issue-list" role="radiogroup" aria-label="Active issues on this press"></div>
+    <div class="duplicate-issue-permission" id="duplicate-issue-permission" hidden>You do not have permission to update an existing issue. You can still create a separate issue.</div>
+    <div class="duplicate-issue-actions">
+      <button class="btn btn-primary duplicate-issue-update-btn" id="duplicate-issue-update-btn" type="button">Add update to selected issue</button>
+      <button class="btn btn-ghost duplicate-issue-new-btn" id="duplicate-issue-new-btn" type="button">Create a separate issue</button>
+      <button class="duplicate-issue-cancel" id="duplicate-issue-cancel" type="button">Cancel</button>
     </div>
   </div>
 </div>
@@ -745,16 +796,17 @@
 <!-- SHARED SOLUTION MODAL -->
 <div class="modal-overlay" id="solution-modal">
   <div class="modal solution-modal">
-    <div class="modal-title">💡 Share Solution</div>
+    <div class="modal-title" id="solution-modal-title">💡 Document Solution</div>
     <div class="modal-subtitle" id="solution-machine-label"></div>
-    <label for="solution-text">How was this solved?</label>
-    <textarea id="solution-text" placeholder="Describe the fix so the team can reuse it…"></textarea>
+    <label for="solution-text">What changed or solved the issue?</label>
+    <textarea id="solution-text" placeholder="Record the troubleshooting step, process-variable change, or fix…"></textarea>
+    <div id="solution-process-editor"></div>
     <label>Photo evidence <span class="form-optional">optional · up to 5</span></label>
     <div class="photo-dropzone" id="solution-photo-dropzone">📷 Add photos<input id="solution-photo-input" type="file" accept="image/*" multiple hidden></div>
     <div class="photo-previews" id="solution-photo-previews"></div>
     <div class="modal-actions">
       <button class="btn btn-ghost" type="button" onclick="closeSolutionModal()">Cancel</button>
-      <button class="btn btn-success" id="solution-save-btn" type="button" onclick="saveIssueSolution()">Share Solution</button>
+      <button class="btn btn-success" id="solution-save-btn" type="button" onclick="saveIssueSolution()">Save Solution Progress</button>
     </div>
   </div>
 </div>
@@ -2015,7 +2067,7 @@
   </div>
 </div>
 
-<script type="module" src="./js/app.js?v=ae6b313-3694434d"></script>
+<script type="module" src="./js/app.js?v=1659024-5dab762d"></script>
 
 <!-- MASCOT CHARACTER CARD POPOVER -->
 <div class="mascot-popover-backdrop" id="mascot-popover-backdrop" onclick="if(event.target===this)closeMascotPopover()">

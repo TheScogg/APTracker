@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AP Tracker | Tugger Route Editor</title>
+    <meta name="description" content="Interactive AP Tracker factory-floor tugger route and map editor with drag-and-drop layout tools, route simulation, path metrics, undo/redo, and plan import/export.">
+    <meta name="theme-color" content="#020617">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/tugger-route-editor/editor.css">
+    <link rel="stylesheet" href="./assets/tugger-route-editor/enhancements.css">
+    <style>
+      .ap-tracker-return {
+        position: fixed;
+        left: 12px;
+        bottom: 12px;
+        z-index: 80;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 11px;
+        border: 1px solid rgba(71, 85, 105, .9);
+        border-radius: 6px;
+        background: rgba(15, 23, 42, .94);
+        color: #cbd5e1;
+        font: 600 12px Inter, sans-serif;
+        text-decoration: none;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
+        backdrop-filter: blur(8px);
+      }
+      .ap-tracker-return:hover,
+      .ap-tracker-return:focus-visible {
+        border-color: #fb923c;
+        color: #fff;
+        outline: none;
+      }
+    </style>
+    <script type="module" src="./assets/tugger-route-editor/editor.js?v=simcity-tools-2"></script>
+    <script type="module" src="./assets/tugger-route-editor/enhancements.js?v=simcity-tools-2"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <a class="ap-tracker-return" href="./index.html" aria-label="Return to AP Tracker">← AP Tracker</a>
+    <noscript>This editor requires JavaScript.</noscript>
+  </body>
+</html>

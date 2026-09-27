@@ -1,0 +1,1688 @@
+{
+  "id": "floor-plan-plant-press-shop",
+  "name": "Automotive Press Shop & Assembly Floor Plan",
+  "facility": "Plant 4 - Zones Z1, Z2, Z4, Z8",
+  "gridWidth": 1450,
+  "gridHeight": 820,
+  "gridScale": 20,
+  "nodes": [
+    {
+      "id": "node-sm-hub",
+      "name": "4x4 Central Supermarket / Kitting Hub",
+      "x": 470,
+      "y": 130,
+      "type": "supermarket",
+      "bufferCode": "SM-4X4"
+    },
+    {
+      "id": "node-stop-23",
+      "name": "Supermarket Flow Racks (Row C / B / A)",
+      "x": 470,
+      "y": 560,
+      "type": "supermarket",
+      "bufferCode": "SM"
+    },
+    {
+      "id": "node-depot",
+      "name": "Tugger Staging & Battery Charging",
+      "x": 470,
+      "y": 730,
+      "type": "depot",
+      "bufferCode": "DEPOT-01"
+    },
+    {
+      "id": "node-north-corridor-sm",
+      "name": "North Arterial - Supermarket Departure",
+      "x": 470,
+      "y": 90,
+      "type": "aisle_junction"
+    },
+    {
+      "id": "node-north-aisle43",
+      "name": "North Arterial - Line 4/3 Aisle Head",
+      "x": 705,
+      "y": 90,
+      "type": "aisle_junction"
+    },
+    {
+      "id": "node-north-line3",
+      "name": "North Arterial - Line 3 Bypass",
+      "x": 740,
+      "y": 90,
+      "type": "aisle_junction"
+    },
+    {
+      "id": "node-north-line2",
+      "name": "North Arterial - Line 2/1 Turn",
+      "x": 1010,
+      "y": 90,
+      "type": "aisle_junction"
+    },
+    {
+      "id": "node-stop-20",
+      "name": "Baskets / Empty Staging (G36)",
+      "x": 1110,
+      "y": 90,
+      "type": "press_stop",
+      "bufferCode": "BASKETS"
+    },
+    {
+      "id": "node-south-sm",
+      "name": "South Arterial - Supermarket Return Ramp",
+      "x": 470,
+      "y": 670,
+      "type": "aisle_junction"
+    },
+    {
+      "id": "node-south-aisle43",
+      "name": "South Arterial - Line 4/3 Aisle Foot",
+      "x": 705,
+      "y": 670,
+      "type": "aisle_junction"
+    },
+    {
+      "id": "node-south-line3",
+      "name": "South Arterial - Line 3 Outfeed Cross",
+      "x": 740,
+      "y": 670,
+      "type": "aisle_junction"
+    },
+    {
+      "id": "node-south-line2",
+      "name": "South Arterial - Line 2 South Entrance",
+      "x": 1010,
+      "y": 670,
+      "type": "aisle_junction"
+    },
+    {
+      "id": "node-stop-1",
+      "name": "Press 4-11/12 Infeed (Milvus Station)",
+      "x": 705,
+      "y": 610,
+      "type": "press_stop",
+      "bufferCode": "4-11/12"
+    },
+    {
+      "id": "node-stop-2",
+      "name": "Press 4-10 Bay Feeder Stop",
+      "x": 705,
+      "y": 550,
+      "type": "press_stop",
+      "bufferCode": "4-10"
+    },
+    {
+      "id": "node-stop-3",
+      "name": "Press 4-9 Bay Infeed Stop",
+      "x": 705,
+      "y": 500,
+      "type": "press_stop",
+      "bufferCode": "4-9"
+    },
+    {
+      "id": "node-stop-4",
+      "name": "Press 4-2/3 Crossway Infeed Stop",
+      "x": 705,
+      "y": 220,
+      "type": "press_stop",
+      "bufferCode": "4-2/3"
+    },
+    {
+      "id": "node-stop-5",
+      "name": "Press 3-8 Main Draw Stamping Stop",
+      "x": 740,
+      "y": 400,
+      "type": "press_stop",
+      "bufferCode": "3-8"
+    },
+    {
+      "id": "node-stop-6",
+      "name": "Press 3-15 Stamping Outfeed Stop",
+      "x": 740,
+      "y": 640,
+      "type": "press_stop",
+      "bufferCode": "3-15"
+    },
+    {
+      "id": "node-stop-7",
+      "name": "Press 2-18 South Feeder Stop",
+      "x": 1010,
+      "y": 640,
+      "type": "press_stop",
+      "bufferCode": "2-18"
+    },
+    {
+      "id": "node-stop-8",
+      "name": "Press 2-16 Trim Die Buffer Stop",
+      "x": 1010,
+      "y": 600,
+      "type": "press_stop",
+      "bufferCode": "2-16"
+    },
+    {
+      "id": "node-stop-9",
+      "name": "Press 2-15 Draw Press Buffer Stop",
+      "x": 1010,
+      "y": 560,
+      "type": "press_stop",
+      "bufferCode": "2-15"
+    },
+    {
+      "id": "node-stop-10",
+      "name": "Press 2-14 Blank Feeder Buffer Stop",
+      "x": 1010,
+      "y": 520,
+      "type": "press_stop",
+      "bufferCode": "2-14"
+    },
+    {
+      "id": "node-stop-11",
+      "name": "Press 2-13 Forming Die Buffer Stop",
+      "x": 1010,
+      "y": 480,
+      "type": "press_stop",
+      "bufferCode": "2-13"
+    },
+    {
+      "id": "node-stop-12",
+      "name": "Press 2-11 Cam Flange Buffer Stop",
+      "x": 1010,
+      "y": 440,
+      "type": "press_stop",
+      "bufferCode": "2-11"
+    },
+    {
+      "id": "node-stop-13",
+      "name": "Press 2-10.5 Crossway Buffer Stop",
+      "x": 1010,
+      "y": 400,
+      "type": "press_stop",
+      "bufferCode": "2-10.5"
+    },
+    {
+      "id": "node-stop-14",
+      "name": "Press 2-9 Stamping Buffer Stop",
+      "x": 1010,
+      "y": 360,
+      "type": "press_stop",
+      "bufferCode": "2-9"
+    },
+    {
+      "id": "node-stop-15",
+      "name": "Press 2-7 Trim Station Buffer Stop",
+      "x": 1010,
+      "y": 320,
+      "type": "press_stop",
+      "bufferCode": "2-7"
+    },
+    {
+      "id": "node-stop-16",
+      "name": "Press 2-6 Progressive Buffer Stop",
+      "x": 1010,
+      "y": 280,
+      "type": "press_stop",
+      "bufferCode": "2-6"
+    },
+    {
+      "id": "node-stop-17",
+      "name": "Press 2-5 Progressive Buffer Stop",
+      "x": 1010,
+      "y": 240,
+      "type": "press_stop",
+      "bufferCode": "2-5"
+    },
+    {
+      "id": "node-stop-18",
+      "name": "Press 2-3/4 Infeed Buffer Stop",
+      "x": 1010,
+      "y": 200,
+      "type": "press_stop",
+      "bufferCode": "2-3/4"
+    },
+    {
+      "id": "node-stop-19",
+      "name": "Press 2-1/2 North Exit Buffer Stop",
+      "x": 1010,
+      "y": 155,
+      "type": "press_stop",
+      "bufferCode": "2-1/2"
+    },
+    {
+      "id": "node-west-dock",
+      "name": "North Arterial - West Docks",
+      "x": 190,
+      "y": 90,
+      "type": "aisle_junction"
+    },
+    {
+      "id": "node-west-return",
+      "name": "South Arterial - West Maintenance Return",
+      "x": 190,
+      "y": 670,
+      "type": "aisle_junction"
+    }
+  ],
+  "segments": [
+    {
+      "id": "seg-sm-top",
+      "sourceNodeId": "node-sm-hub",
+      "targetNodeId": "node-north-corridor-sm",
+      "direction": "two_way",
+      "speedLimitKmH": 8,
+      "widthMeters": 4,
+      "name": "Supermarket Departure Ramp"
+    },
+    {
+      "id": "seg-sm-flow",
+      "sourceNodeId": "node-sm-hub",
+      "targetNodeId": "node-stop-23",
+      "direction": "two_way",
+      "speedLimitKmH": 6,
+      "widthMeters": 3.5,
+      "name": "Supermarket Flow Racks (Row C/B/A)"
+    },
+    {
+      "id": "seg-sm-exit",
+      "sourceNodeId": "node-stop-23",
+      "targetNodeId": "node-south-sm",
+      "direction": "two_way",
+      "speedLimitKmH": 8,
+      "widthMeters": 4,
+      "name": "Supermarket South Exit"
+    },
+    {
+      "id": "seg-sm-depot",
+      "sourceNodeId": "node-south-sm",
+      "targetNodeId": "node-depot",
+      "direction": "two_way",
+      "speedLimitKmH": 6,
+      "widthMeters": 3.5,
+      "name": "Tugger Depot Battery Ramp"
+    },
+    {
+      "id": "seg-n-dock",
+      "sourceNodeId": "node-west-dock",
+      "targetNodeId": "node-north-corridor-sm",
+      "direction": "two_way",
+      "speedLimitKmH": 12,
+      "widthMeters": 4.5,
+      "name": "North Highway - West Docks"
+    },
+    {
+      "id": "seg-n-1",
+      "sourceNodeId": "node-north-corridor-sm",
+      "targetNodeId": "node-north-aisle43",
+      "direction": "two_way",
+      "speedLimitKmH": 12,
+      "widthMeters": 4.5,
+      "name": "North Highway - Supermarket to Line 4"
+    },
+    {
+      "id": "seg-n-2",
+      "sourceNodeId": "node-north-aisle43",
+      "targetNodeId": "node-north-line3",
+      "direction": "two_way",
+      "speedLimitKmH": 12,
+      "widthMeters": 4.5,
+      "name": "North Highway - Line 4 to Line 3"
+    },
+    {
+      "id": "seg-n-3",
+      "sourceNodeId": "node-north-line3",
+      "targetNodeId": "node-north-line2",
+      "direction": "two_way",
+      "speedLimitKmH": 12,
+      "widthMeters": 4.5,
+      "name": "North Highway - Line 3 to Line 2"
+    },
+    {
+      "id": "seg-n-baskets",
+      "sourceNodeId": "node-north-line2",
+      "targetNodeId": "node-stop-20",
+      "direction": "two_way",
+      "speedLimitKmH": 10,
+      "widthMeters": 4,
+      "name": "North Highway - Baskets Turn (G36)"
+    },
+    {
+      "id": "seg-s-west",
+      "sourceNodeId": "node-west-return",
+      "targetNodeId": "node-south-sm",
+      "direction": "two_way",
+      "speedLimitKmH": 10,
+      "widthMeters": 4.5,
+      "name": "South Return Highway - West"
+    },
+    {
+      "id": "seg-s-1",
+      "sourceNodeId": "node-south-sm",
+      "targetNodeId": "node-south-aisle43",
+      "direction": "two_way",
+      "speedLimitKmH": 12,
+      "widthMeters": 4.5,
+      "name": "South Return Highway - SM to Line 4"
+    },
+    {
+      "id": "seg-s-2",
+      "sourceNodeId": "node-south-aisle43",
+      "targetNodeId": "node-south-line3",
+      "direction": "two_way",
+      "speedLimitKmH": 12,
+      "widthMeters": 4.5,
+      "name": "South Return Highway - Line 4 to Line 3"
+    },
+    {
+      "id": "seg-s-3",
+      "sourceNodeId": "node-south-line3",
+      "targetNodeId": "node-south-line2",
+      "direction": "two_way",
+      "speedLimitKmH": 12,
+      "widthMeters": 4.5,
+      "name": "South Return Highway - Line 3 to Line 2"
+    },
+    {
+      "id": "seg-aisle43-entry",
+      "sourceNodeId": "node-south-aisle43",
+      "targetNodeId": "node-stop-1",
+      "direction": "two_way",
+      "speedLimitKmH": 8,
+      "widthMeters": 3.5,
+      "name": "Aisle 4/3 - South Entrance to 4-11/12"
+    },
+    {
+      "id": "seg-aisle43-1-2",
+      "sourceNodeId": "node-stop-1",
+      "targetNodeId": "node-stop-2",
+      "direction": "two_way",
+      "speedLimitKmH": 8,
+      "widthMeters": 3.5,
+      "name": "Aisle 4/3 - 4-11/12 to 4-10"
+    },
+    {
+      "id": "seg-aisle43-2-3",
+      "sourceNodeId": "node-stop-2",
+      "targetNodeId": "node-stop-3",
+      "direction": "two_way",
+      "speedLimitKmH": 8,
+      "widthMeters": 3.5,
+      "name": "Aisle 4/3 - 4-10 to 4-9"
+    },
+    {
+      "id": "seg-aisle43-3-4",
+      "sourceNodeId": "node-stop-3",
+      "targetNodeId": "node-stop-4",
+      "direction": "two_way",
+      "speedLimitKmH": 8,
+      "widthMeters": 3.5,
+      "name": "Aisle 4/3 - 4-9 to 4-2/3"
+    },
+    {
+      "id": "seg-aisle43-north",
+      "sourceNodeId": "node-stop-4",
+      "targetNodeId": "node-north-aisle43",
+      "direction": "two_way",
+      "speedLimitKmH": 8,
+      "widthMeters": 3.5,
+      "name": "Aisle 4/3 - 4-2/3 to North Highway"
+    },
+    {
+      "id": "seg-cross-4-3-8",
+      "sourceNodeId": "node-stop-4",
+      "targetNodeId": "node-stop-5",
+      "direction": "two_way",
+      "speedLimitKmH": 8,
+      "widthMeters": 3.2,
+      "name": "Inter-Press Crossway - 4-2/3 to 3-8"
+    },
+    {
+      "id": "seg-line3-8-15",
+      "sourceNodeId": "node-stop-5",
+      "targetNodeId": "node-stop-6",
+      "direction": "two_way",
+      "speedLimitKmH": 8,
+      "widthMeters": 3.2,
+      "name": "Line 3 Outfeed Corridor - 3-8 to 3-15"
+    },
+    {
+      "id": "seg-line3-exit",
+      "sourceNodeId": "node-stop-6",
+      "targetNodeId": "node-south-line3",
+      "direction": "two_way",
+      "speedLimitKmH": 8,
+      "widthMeters": 3.5,
+      "name": "Line 3 South Exit to Arterial"
+    },
+    {
+      "id": "seg-l2-entry",
+      "sourceNodeId": "node-south-line2",
+      "targetNodeId": "node-stop-7",
+      "direction": "one_way_forward",
+      "speedLimitKmH": 8,
+      "widthMeters": 3.2,
+      "name": "Line 2 South Infeed - 2-18"
+    },
+    {
+      "id": "seg-l2-7-8",
+      "sourceNodeId": "node-stop-7",
+      "targetNodeId": "node-stop-8",
+      "direction": "one_way_forward",
+      "speedLimitKmH": 8,
+      "widthMeters": 3,
+      "name": "Line 2 Milk Run - 2-18 to 2-16"
+    },
+    {
+      "id": "seg-l2-8-9",
+      "sourceNodeId": "node-stop-8",
+      "targetNodeId": "node-stop-9",
+      "direction": "one_way_forward",
+      "speedLimitKmH": 8,
+      "widthMeters": 3,
+      "name": "Line 2 Milk Run - 2-16 to 2-15"
+    },
+    {
+      "id": "seg-l2-9-10",
+      "sourceNodeId": "node-stop-9",
+      "targetNodeId": "node-stop-10",
+      "direction": "one_way_forward",
+      "speedLimitKmH": 8,
+      "widthMeters": 3,
+      "name": "Line 2 Milk Run - 2-15 to 2-14"
+    },
+    {
+      "id": "seg-l2-10-11",
+      "sourceNodeId": "node-stop-10",
+      "targetNodeId": "node-stop-11",
+      "direction": "one_way_forward",
+      "speedLimitKmH": 8,
+      "widthMeters": 3,
+      "name": "Line 2 Milk Run - 2-14 to 2-13"
+    },
+    {
+      "id": "seg-l2-11-12",
+      "sourceNodeId": "node-stop-11",
+      "targetNodeId": "node-stop-12",
+      "direction": "one_way_forward",
+      "speedLimitKmH": 8,
+      "widthMeters": 3,
+      "name": "Line 2 Milk Run - 2-13 to 2-11"
+    },
+    {
+      "id": "seg-l2-12-13",
+      "sourceNodeId": "node-stop-12",
+      "targetNodeId": "node-stop-13",
+      "direction": "one_way_forward",
+      "speedLimitKmH": 8,
+      "widthMeters": 3,
+      "name": "Line 2 Milk Run - 2-11 to 2-10.5"
+    },
+    {
+      "id": "seg-l2-13-14",
+      "sourceNodeId": "node-stop-13",
+      "targetNodeId": "node-stop-14",
+      "direction": "one_way_forward",
+      "speedLimitKmH": 8,
+      "widthMeters": 3,
+      "name": "Line 2 Milk Run - 2-10.5 to 2-9"
+    },
+    {
+      "id": "seg-l2-14-15",
+      "sourceNodeId": "node-stop-14",
+      "targetNodeId": "node-stop-15",
+      "direction": "one_way_forward",
+      "speedLimitKmH": 8,
+      "widthMeters": 3,
+      "name": "Line 2 Milk Run - 2-9 to 2-7"
+    },
+    {
+      "id": "seg-l2-15-16",
+      "sourceNodeId": "node-stop-15",
+      "targetNodeId": "node-stop-16",
+      "direction": "one_way_forward",
+      "speedLimitKmH": 8,
+      "widthMeters": 3,
+      "name": "Line 2 Milk Run - 2-7 to 2-6"
+    },
+    {
+      "id": "seg-l2-16-17",
+      "sourceNodeId": "node-stop-16",
+      "targetNodeId": "node-stop-17",
+      "direction": "one_way_forward",
+      "speedLimitKmH": 8,
+      "widthMeters": 3,
+      "name": "Line 2 Milk Run - 2-6 to 2-5"
+    },
+    {
+      "id": "seg-l2-17-18",
+      "sourceNodeId": "node-stop-17",
+      "targetNodeId": "node-stop-18",
+      "direction": "one_way_forward",
+      "speedLimitKmH": 8,
+      "widthMeters": 3,
+      "name": "Line 2 Milk Run - 2-5 to 2-3/4"
+    },
+    {
+      "id": "seg-l2-18-19",
+      "sourceNodeId": "node-stop-18",
+      "targetNodeId": "node-stop-19",
+      "direction": "one_way_forward",
+      "speedLimitKmH": 8,
+      "widthMeters": 3,
+      "name": "Line 2 Milk Run - 2-3/4 to 2-1/2"
+    },
+    {
+      "id": "seg-l2-exit",
+      "sourceNodeId": "node-stop-19",
+      "targetNodeId": "node-north-line2",
+      "direction": "one_way_forward",
+      "speedLimitKmH": 8,
+      "widthMeters": 3.2,
+      "name": "Line 2 North Exit to Arterial"
+    },
+    {
+      "id": "seg-w-line5",
+      "sourceNodeId": "node-west-dock",
+      "targetNodeId": "node-west-return",
+      "direction": "two_way",
+      "speedLimitKmH": 8,
+      "widthMeters": 3.5,
+      "name": "Line 5 & 6 West Aisle"
+    }
+  ],
+  "pressRows": [
+    {
+      "id": "row-line4",
+      "name": "Line 4 - Press & Stamping Line (Zone Z4/Z2)",
+      "rowCode": "LINE 4",
+      "x": 590,
+      "y": 130,
+      "width": 95,
+      "height": 520,
+      "orientation": "vertical",
+      "bays": [
+        {
+          "id": "bay-4-01",
+          "pressCode": "4-1",
+          "name": "Press 4-1 Upper Blanking",
+          "pressType": "blanking",
+          "tonnage": 1000,
+          "currentPart": "Structural Reinforcement",
+          "cycleRatePph": 600
+        },
+        {
+          "id": "bay-4-02",
+          "pressCode": "4-2",
+          "name": "Press 4-2 Tandem Feeder",
+          "pressType": "tandem",
+          "tonnage": 1600,
+          "currentPart": "Door Outer Shell",
+          "cycleRatePph": 520,
+          "assignedStopId": "node-stop-4"
+        },
+        {
+          "id": "bay-4-03",
+          "pressCode": "4-3",
+          "name": "Press 4-3 Draw Bay",
+          "pressType": "tandem",
+          "tonnage": 1600,
+          "currentPart": "Door Inner Shell",
+          "cycleRatePph": 500,
+          "assignedStopId": "node-stop-4"
+        },
+        {
+          "id": "bay-4-04",
+          "pressCode": "4-4",
+          "name": "Press 4-4 Trim Press",
+          "pressType": "tandem",
+          "tonnage": 1200,
+          "currentPart": "Door Reinforcement",
+          "cycleRatePph": 550
+        },
+        {
+          "id": "bay-4-05",
+          "pressCode": "4-5",
+          "name": "Press 4-5 Flange Bay",
+          "pressType": "transfer",
+          "tonnage": 1000,
+          "currentPart": "Pillar B Outer",
+          "cycleRatePph": 580
+        },
+        {
+          "id": "bay-4-06",
+          "pressCode": "4-6",
+          "name": "Press 4-6 Cam Pierce",
+          "pressType": "transfer",
+          "tonnage": 800,
+          "currentPart": "Pillar B Inner",
+          "cycleRatePph": 620
+        },
+        {
+          "id": "bay-4-07",
+          "pressCode": "4-7",
+          "name": "Press 4-7 Forming Die",
+          "pressType": "progressive",
+          "tonnage": 800,
+          "currentPart": "Floor Crossmember",
+          "cycleRatePph": 700
+        },
+        {
+          "id": "bay-4-08",
+          "pressCode": "4-8",
+          "name": "Press 4-8 Blank Stacker",
+          "pressType": "progressive",
+          "tonnage": 600,
+          "currentPart": "Seat Frame Outer",
+          "cycleRatePph": 750
+        },
+        {
+          "id": "bay-4-09",
+          "pressCode": "4-9",
+          "name": "Press 4-9 Infeed Feeder",
+          "pressType": "progressive",
+          "tonnage": 800,
+          "currentPart": "Hood Hinge Left",
+          "cycleRatePph": 800,
+          "assignedStopId": "node-stop-3"
+        },
+        {
+          "id": "bay-4-10",
+          "pressCode": "4-10",
+          "name": "Press 4-10 Deep Draw",
+          "pressType": "tandem",
+          "tonnage": 2000,
+          "currentPart": "Hood Outer Panel",
+          "cycleRatePph": 450,
+          "assignedStopId": "node-stop-2"
+        },
+        {
+          "id": "bay-4-11",
+          "pressCode": "4-11",
+          "name": "Press 4-11 Lead Station",
+          "pressType": "tandem",
+          "tonnage": 2200,
+          "currentPart": "Roof Panel Stamping",
+          "cycleRatePph": 420,
+          "assignedStopId": "node-stop-1"
+        },
+        {
+          "id": "bay-4-12",
+          "pressCode": "4-12",
+          "name": "Press 4-12 Die Bolster",
+          "pressType": "tandem",
+          "tonnage": 1800,
+          "currentPart": "Roof Reinforcement",
+          "cycleRatePph": 460,
+          "assignedStopId": "node-stop-1"
+        },
+        {
+          "id": "bay-4-13",
+          "pressCode": "4-13",
+          "name": "Press 4-13 Scrap Outfeed",
+          "pressType": "hydraulic",
+          "tonnage": 1000,
+          "currentPart": "Tailgate Outer",
+          "cycleRatePph": 500
+        }
+      ]
+    },
+    {
+      "id": "row-line3",
+      "name": "Line 3 - Stamping Line 3 (Zone Z4/Z2)",
+      "rowCode": "LINE 3",
+      "x": 770,
+      "y": 130,
+      "width": 110,
+      "height": 520,
+      "orientation": "vertical",
+      "bays": [
+        {
+          "id": "bay-3-01",
+          "pressCode": "3-1",
+          "name": "Press 3-1 Header Bay",
+          "pressType": "transfer",
+          "tonnage": 1600,
+          "currentPart": "Front Crossmember",
+          "cycleRatePph": 600
+        },
+        {
+          "id": "bay-3-02",
+          "pressCode": "3-2",
+          "name": "Press 3-2 Blank Feeder",
+          "pressType": "transfer",
+          "tonnage": 1600,
+          "currentPart": "Rear Crossmember",
+          "cycleRatePph": 600
+        },
+        {
+          "id": "bay-3-03",
+          "pressCode": "3-3",
+          "name": "Press 3-3 Form Press",
+          "pressType": "progressive",
+          "tonnage": 1000,
+          "currentPart": "Chassis Rail Left",
+          "cycleRatePph": 680
+        },
+        {
+          "id": "bay-3-04",
+          "pressCode": "3-4",
+          "name": "Press 3-4 Form Press",
+          "pressType": "progressive",
+          "tonnage": 1000,
+          "currentPart": "Chassis Rail Right",
+          "cycleRatePph": 680
+        },
+        {
+          "id": "bay-3-05",
+          "pressCode": "3-5",
+          "name": "Press 3-5 Trim Die",
+          "pressType": "progressive",
+          "tonnage": 800,
+          "currentPart": "Support Bracket Front",
+          "cycleRatePph": 850
+        },
+        {
+          "id": "bay-3-06",
+          "pressCode": "3-6",
+          "name": "Press 3-6 Cam Flange",
+          "pressType": "progressive",
+          "tonnage": 800,
+          "currentPart": "Support Bracket Rear",
+          "cycleRatePph": 850
+        },
+        {
+          "id": "bay-3-07",
+          "pressCode": "3-7",
+          "name": "Press 3-7 Piercing Die",
+          "pressType": "progressive",
+          "tonnage": 600,
+          "currentPart": "Battery Tray Frame",
+          "cycleRatePph": 900
+        },
+        {
+          "id": "bay-3-08",
+          "pressCode": "3-8",
+          "name": "Press 3-8 Main Draw",
+          "pressType": "tandem",
+          "tonnage": 2000,
+          "currentPart": "Fender Stamping Outer",
+          "cycleRatePph": 480,
+          "assignedStopId": "node-stop-5"
+        },
+        {
+          "id": "bay-3-09",
+          "pressCode": "3-9",
+          "name": "Press 3-9 Trim & Form",
+          "pressType": "tandem",
+          "tonnage": 1400,
+          "currentPart": "Fender Inner Liner",
+          "cycleRatePph": 510
+        },
+        {
+          "id": "bay-3-10",
+          "pressCode": "3-10",
+          "name": "Press 3-10 Restrike",
+          "pressType": "tandem",
+          "tonnage": 1200,
+          "currentPart": "Wheelhouse Outer Left",
+          "cycleRatePph": 530
+        },
+        {
+          "id": "bay-3-11",
+          "pressCode": "3-11",
+          "name": "Press 3-11 Cam Pierce",
+          "pressType": "tandem",
+          "tonnage": 1000,
+          "currentPart": "Wheelhouse Outer Right",
+          "cycleRatePph": 530
+        },
+        {
+          "id": "bay-3-12",
+          "pressCode": "3-12",
+          "name": "Press 3-12 Flanging",
+          "pressType": "progressive",
+          "tonnage": 800,
+          "currentPart": "B-Pillar Reinforcement",
+          "cycleRatePph": 720
+        },
+        {
+          "id": "bay-3-13",
+          "pressCode": "3-13",
+          "name": "Press 3-13 Restrike Bay",
+          "pressType": "progressive",
+          "tonnage": 800,
+          "currentPart": "C-Pillar Gusset",
+          "cycleRatePph": 720
+        },
+        {
+          "id": "bay-3-14",
+          "pressCode": "3-14",
+          "name": "Press 3-14 High Speed",
+          "pressType": "progressive",
+          "tonnage": 600,
+          "currentPart": "Strut Tower Cap",
+          "cycleRatePph": 950
+        },
+        {
+          "id": "bay-3-15",
+          "pressCode": "3-15",
+          "name": "Press 3-15 Lead Station",
+          "pressType": "tandem",
+          "tonnage": 1600,
+          "currentPart": "Quarter Panel Outer",
+          "cycleRatePph": 460,
+          "assignedStopId": "node-stop-6"
+        }
+      ]
+    },
+    {
+      "id": "row-line2",
+      "name": "Line 2 - Production Line (Milk Run North)",
+      "rowCode": "LINE 2",
+      "x": 945,
+      "y": 130,
+      "width": 85,
+      "height": 520,
+      "orientation": "vertical",
+      "bays": [
+        {
+          "id": "bay-2-01",
+          "pressCode": "2-1",
+          "name": "Press 2-1 Head Bay",
+          "pressType": "transfer",
+          "tonnage": 1200,
+          "currentPart": "Cowl Top Panel",
+          "cycleRatePph": 580,
+          "assignedStopId": "node-stop-19"
+        },
+        {
+          "id": "bay-2-02",
+          "pressCode": "2-2",
+          "name": "Press 2-2 Cowl Trim",
+          "pressType": "transfer",
+          "tonnage": 1000,
+          "currentPart": "Dash Lower Panel",
+          "cycleRatePph": 600,
+          "assignedStopId": "node-stop-19"
+        },
+        {
+          "id": "bay-2-03",
+          "pressCode": "2-3",
+          "name": "Press 2-3 Form Station",
+          "pressType": "progressive",
+          "tonnage": 800,
+          "currentPart": "Tunnel Reinforcement",
+          "cycleRatePph": 750,
+          "assignedStopId": "node-stop-18"
+        },
+        {
+          "id": "bay-2-04",
+          "pressCode": "2-4",
+          "name": "Press 2-4 Piercing",
+          "pressType": "progressive",
+          "tonnage": 800,
+          "currentPart": "Exhaust Heat Shield",
+          "cycleRatePph": 750,
+          "assignedStopId": "node-stop-18"
+        },
+        {
+          "id": "bay-2-05",
+          "pressCode": "2-5",
+          "name": "Press 2-5 Progressive",
+          "pressType": "progressive",
+          "tonnage": 600,
+          "currentPart": "Seat Cross Sill",
+          "cycleRatePph": 850,
+          "assignedStopId": "node-stop-17"
+        },
+        {
+          "id": "bay-2-06",
+          "pressCode": "2-6",
+          "name": "Press 2-6 Progressive",
+          "pressType": "progressive",
+          "tonnage": 600,
+          "currentPart": "Rocker Outer Left",
+          "cycleRatePph": 850,
+          "assignedStopId": "node-stop-16"
+        },
+        {
+          "id": "bay-2-07",
+          "pressCode": "2-7",
+          "name": "Press 2-7 Trim Station",
+          "pressType": "progressive",
+          "tonnage": 800,
+          "currentPart": "Rocker Outer Right",
+          "cycleRatePph": 800,
+          "assignedStopId": "node-stop-15"
+        },
+        {
+          "id": "bay-2-09",
+          "pressCode": "2-9",
+          "name": "Press 2-9 Stamping",
+          "pressType": "transfer",
+          "tonnage": 1200,
+          "currentPart": "Floor Pan Center",
+          "cycleRatePph": 620,
+          "assignedStopId": "node-stop-14"
+        },
+        {
+          "id": "bay-2-10",
+          "pressCode": "2-10",
+          "name": "Press 2-10 Restrike",
+          "pressType": "transfer",
+          "tonnage": 1000,
+          "currentPart": "Floor Pan Rear",
+          "cycleRatePph": 620,
+          "assignedStopId": "node-stop-13"
+        },
+        {
+          "id": "bay-2-11",
+          "pressCode": "2-11",
+          "name": "Press 2-11 Cam Flange",
+          "pressType": "progressive",
+          "tonnage": 800,
+          "currentPart": "Spare Tire Well",
+          "cycleRatePph": 700,
+          "assignedStopId": "node-stop-12"
+        },
+        {
+          "id": "bay-2-13",
+          "pressCode": "2-13",
+          "name": "Press 2-13 Forming Die",
+          "pressType": "progressive",
+          "tonnage": 600,
+          "currentPart": "Engine Cradle Left",
+          "cycleRatePph": 780,
+          "assignedStopId": "node-stop-11"
+        },
+        {
+          "id": "bay-2-14",
+          "pressCode": "2-14",
+          "name": "Press 2-14 Blank Feeder",
+          "pressType": "tandem",
+          "tonnage": 1600,
+          "currentPart": "Side Frame Outer",
+          "cycleRatePph": 510,
+          "assignedStopId": "node-stop-10"
+        },
+        {
+          "id": "bay-2-15",
+          "pressCode": "2-15",
+          "name": "Press 2-15 Draw Press",
+          "pressType": "tandem",
+          "tonnage": 1600,
+          "currentPart": "Side Frame Inner",
+          "cycleRatePph": 510,
+          "assignedStopId": "node-stop-9"
+        },
+        {
+          "id": "bay-2-16",
+          "pressCode": "2-16",
+          "name": "Press 2-16 Trim Die",
+          "pressType": "tandem",
+          "tonnage": 1200,
+          "currentPart": "Door Hinge Post Front",
+          "cycleRatePph": 540,
+          "assignedStopId": "node-stop-8"
+        },
+        {
+          "id": "bay-2-17",
+          "pressCode": "2-17",
+          "name": "Press 2-17 Cam Pierce",
+          "pressType": "tandem",
+          "tonnage": 1000,
+          "currentPart": "Door Hinge Post Rear",
+          "cycleRatePph": 560
+        },
+        {
+          "id": "bay-2-18",
+          "pressCode": "2-18",
+          "name": "Press 2-18 South Feeder",
+          "pressType": "tandem",
+          "tonnage": 1800,
+          "currentPart": "Bumper Beam Front",
+          "cycleRatePph": 480,
+          "assignedStopId": "node-stop-7"
+        }
+      ]
+    },
+    {
+      "id": "row-line1",
+      "name": "Line 1 - Press Line 1 (East Corridor)",
+      "rowCode": "LINE 1",
+      "x": 1045,
+      "y": 130,
+      "width": 75,
+      "height": 520,
+      "orientation": "vertical",
+      "bays": [
+        {
+          "id": "bay-1-01",
+          "pressCode": "1-1",
+          "name": "Press 1-1 Infeed",
+          "pressType": "progressive",
+          "tonnage": 600,
+          "currentPart": "Hinge Flange Sub-Assy",
+          "cycleRatePph": 900
+        },
+        {
+          "id": "bay-1-02",
+          "pressCode": "1-2",
+          "name": "Press 1-2 Stamping",
+          "pressType": "progressive",
+          "tonnage": 600,
+          "currentPart": "Motor Bracket Sub-Assy",
+          "cycleRatePph": 900
+        },
+        {
+          "id": "bay-1-03",
+          "pressCode": "1-3",
+          "name": "Press 1-3 Progressive",
+          "pressType": "progressive",
+          "tonnage": 500,
+          "currentPart": "Clip Retainer",
+          "cycleRatePph": 1200
+        },
+        {
+          "id": "bay-1-04",
+          "pressCode": "1-4",
+          "name": "Press 1-4 High Speed",
+          "pressType": "progressive",
+          "tonnage": 500,
+          "currentPart": "Brake Cable Bracket",
+          "cycleRatePph": 1200
+        },
+        {
+          "id": "bay-1-05",
+          "pressCode": "1-5",
+          "name": "Press 1-5 Stamping",
+          "pressType": "progressive",
+          "tonnage": 600,
+          "currentPart": "Fuel Line Shield",
+          "cycleRatePph": 950
+        },
+        {
+          "id": "bay-1-06",
+          "pressCode": "1-6",
+          "name": "Press 1-6 Piercing",
+          "pressType": "progressive",
+          "tonnage": 600,
+          "currentPart": "Steering Column Bracket",
+          "cycleRatePph": 950
+        },
+        {
+          "id": "bay-1-07",
+          "pressCode": "1-7",
+          "name": "Press 1-7 Forming",
+          "pressType": "transfer",
+          "tonnage": 800,
+          "currentPart": "Dash Brace Upper",
+          "cycleRatePph": 720
+        },
+        {
+          "id": "bay-1-08",
+          "pressCode": "1-8",
+          "name": "Press 1-8 Transfer",
+          "pressType": "transfer",
+          "tonnage": 800,
+          "currentPart": "Dash Brace Lower",
+          "cycleRatePph": 720
+        },
+        {
+          "id": "bay-1-09",
+          "pressCode": "1-9",
+          "name": "Press 1-9 Restrike",
+          "pressType": "transfer",
+          "tonnage": 1000,
+          "currentPart": "Wiper Motor Deck",
+          "cycleRatePph": 650
+        },
+        {
+          "id": "bay-1-10",
+          "pressCode": "1-10",
+          "name": "Press 1-10 Trim Bay",
+          "pressType": "transfer",
+          "tonnage": 1000,
+          "currentPart": "Cowl Grille Sub-Assy",
+          "cycleRatePph": 650
+        },
+        {
+          "id": "bay-1-11",
+          "pressCode": "1-11",
+          "name": "Press 1-11 Progressive",
+          "pressType": "progressive",
+          "tonnage": 500,
+          "currentPart": "Sensor Mounting Clip",
+          "cycleRatePph": 1400
+        },
+        {
+          "id": "bay-1-12",
+          "pressCode": "1-12",
+          "name": "Press 1-12 Progressive",
+          "pressType": "progressive",
+          "tonnage": 500,
+          "currentPart": "Wiring Harness Channel",
+          "cycleRatePph": 1400
+        },
+        {
+          "id": "bay-1-13",
+          "pressCode": "1-13",
+          "name": "Press 1-13 Servo Press",
+          "pressType": "progressive",
+          "tonnage": 600,
+          "currentPart": "Airbag Module Flange",
+          "cycleRatePph": 1100
+        },
+        {
+          "id": "bay-1-14",
+          "pressCode": "1-14",
+          "name": "Press 1-14 Servo Press",
+          "pressType": "progressive",
+          "tonnage": 600,
+          "currentPart": "Seat Belt Retractor Base",
+          "cycleRatePph": 1100
+        },
+        {
+          "id": "bay-1-15",
+          "pressCode": "1-15",
+          "name": "Press 1-15 Blank Feeder",
+          "pressType": "hydraulic",
+          "tonnage": 800,
+          "currentPart": "Hood Latch Support",
+          "cycleRatePph": 750
+        },
+        {
+          "id": "bay-1-16",
+          "pressCode": "1-16",
+          "name": "Press 1-16 South Trim",
+          "pressType": "hydraulic",
+          "tonnage": 800,
+          "currentPart": "Radiator Support Mount",
+          "cycleRatePph": 750
+        }
+      ]
+    },
+    {
+      "id": "row-line5",
+      "name": "Line 5 - Stamping Line (Zone Z8)",
+      "rowCode": "LINE 5",
+      "x": 250,
+      "y": 130,
+      "width": 75,
+      "height": 520,
+      "orientation": "vertical",
+      "bays": [
+        {
+          "id": "bay-5-01",
+          "pressCode": "5-1",
+          "name": "Press 5-1 Header",
+          "pressType": "transfer",
+          "tonnage": 1000,
+          "currentPart": "Crossmember Flange",
+          "cycleRatePph": 650
+        },
+        {
+          "id": "bay-5-02",
+          "pressCode": "5-2",
+          "name": "Press 5-2 Draw Bay",
+          "pressType": "transfer",
+          "tonnage": 1000,
+          "currentPart": "Tunnel Gusset",
+          "cycleRatePph": 650
+        },
+        {
+          "id": "bay-5-03",
+          "pressCode": "5-3",
+          "name": "Press 5-3 Trim Bay",
+          "pressType": "transfer",
+          "tonnage": 800,
+          "currentPart": "Corner Gusset L",
+          "cycleRatePph": 700
+        },
+        {
+          "id": "bay-5-04",
+          "pressCode": "5-4",
+          "name": "Press 5-4 Pierce Bay",
+          "pressType": "transfer",
+          "tonnage": 800,
+          "currentPart": "Corner Gusset R",
+          "cycleRatePph": 700
+        },
+        {
+          "id": "bay-5-05",
+          "pressCode": "5-5",
+          "name": "Press 5-5 Stamping",
+          "pressType": "progressive",
+          "tonnage": 600,
+          "currentPart": "Reinforcement Plate",
+          "cycleRatePph": 850
+        },
+        {
+          "id": "bay-5-06",
+          "pressCode": "5-6",
+          "name": "Press 5-6 Restrike",
+          "pressType": "progressive",
+          "tonnage": 600,
+          "currentPart": "Exhaust Hanger",
+          "cycleRatePph": 850
+        },
+        {
+          "id": "bay-5-08",
+          "pressCode": "5-8",
+          "name": "Press 5-8 Deep Draw",
+          "pressType": "tandem",
+          "tonnage": 1400,
+          "currentPart": "Sunroof Frame Outer",
+          "cycleRatePph": 520
+        },
+        {
+          "id": "bay-5-09",
+          "pressCode": "5-9",
+          "name": "Press 5-9 Trim & Form",
+          "pressType": "tandem",
+          "tonnage": 1200,
+          "currentPart": "Sunroof Reinforcement",
+          "cycleRatePph": 540
+        },
+        {
+          "id": "bay-5-10",
+          "pressCode": "5-10",
+          "name": "Press 5-10 Cam Pierce",
+          "pressType": "tandem",
+          "tonnage": 1000,
+          "currentPart": "Sunroof Drain Channel",
+          "cycleRatePph": 560
+        },
+        {
+          "id": "bay-5-11",
+          "pressCode": "5-11",
+          "name": "Press 5-11 Stamping",
+          "pressType": "progressive",
+          "tonnage": 800,
+          "currentPart": "Floor Pan Stiffener",
+          "cycleRatePph": 750
+        },
+        {
+          "id": "bay-5-12",
+          "pressCode": "5-12",
+          "name": "Press 5-12 South Bay",
+          "pressType": "progressive",
+          "tonnage": 800,
+          "currentPart": "Wheel Arch Stiffener",
+          "cycleRatePph": 750
+        }
+      ]
+    },
+    {
+      "id": "row-line6",
+      "name": "Line 6 - Heavy Blanking Line (Zone Z8)",
+      "rowCode": "LINE 6",
+      "x": 160,
+      "y": 130,
+      "width": 65,
+      "height": 260,
+      "orientation": "vertical",
+      "bays": [
+        {
+          "id": "bay-6-01",
+          "pressCode": "6-1",
+          "name": "Press 6-1 Coil Feeder",
+          "pressType": "blanking",
+          "tonnage": 1200,
+          "currentPart": "Heavy Steel Blanks",
+          "cycleRatePph": 1100
+        },
+        {
+          "id": "bay-6-02",
+          "pressCode": "6-2",
+          "name": "Press 6-2 Blank Leveler",
+          "pressType": "blanking",
+          "tonnage": 1000,
+          "currentPart": "Heavy Outer Blanks",
+          "cycleRatePph": 1200
+        },
+        {
+          "id": "bay-6-03",
+          "pressCode": "6-3",
+          "name": "Press 6-3 High Speed Blank",
+          "pressType": "blanking",
+          "tonnage": 800,
+          "currentPart": "Aluminum Blanks",
+          "cycleRatePph": 1300
+        },
+        {
+          "id": "bay-6-05",
+          "pressCode": "6-5",
+          "name": "Press 6-5 Stacker Robot",
+          "pressType": "blanking",
+          "tonnage": 600,
+          "currentPart": "Blank Pallet Stacks",
+          "cycleRatePph": 1400
+        }
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "id": "route-red",
+      "name": "Red Route - Press Shop Milk Run",
+      "code": "RED-ROUTE",
+      "color": "#EF4444",
+      "active": true,
+      "description": "Standard work route authored by B. Raymer (Target: 40 min cycle). Supplies empty containers to Line 4, Line 3, and Line 2; stages full baskets, and returns finished goods to Supermarket flow racks.",
+      "stops": [
+        {
+          "id": "red-stop-01",
+          "nodeId": "node-stop-1",
+          "stopSequence": 1,
+          "dwellTimeSeconds": 60,
+          "operation": "unload_kitting",
+          "partFamily": "Roof Panel Stamping",
+          "containerQty": 2,
+          "instructions": "Drop off empty / Pickup full totes (Milvus AMR Station)"
+        },
+        {
+          "id": "red-stop-02",
+          "nodeId": "node-stop-2",
+          "stopSequence": 2,
+          "dwellTimeSeconds": 45,
+          "operation": "unload_kitting",
+          "partFamily": "Hood Outer Panel",
+          "containerQty": 2,
+          "instructions": "Drop off empty totes at Press 4-10; carry 1 tote at a time"
+        },
+        {
+          "id": "red-stop-03",
+          "nodeId": "node-stop-3",
+          "stopSequence": 3,
+          "dwellTimeSeconds": 45,
+          "operation": "unload_kitting",
+          "partFamily": "Hood Hinge Left",
+          "containerQty": 1,
+          "instructions": "Exchange empty tote at Press 4-9 buffer"
+        },
+        {
+          "id": "red-stop-04",
+          "nodeId": "node-stop-4",
+          "stopSequence": 4,
+          "dwellTimeSeconds": 50,
+          "operation": "unload_kitting",
+          "partFamily": "Door Shell Blanks",
+          "containerQty": 2,
+          "instructions": "Drop off empty totes at 4-2/3 crossway"
+        },
+        {
+          "id": "red-stop-05",
+          "nodeId": "node-stop-5",
+          "stopSequence": 5,
+          "dwellTimeSeconds": 40,
+          "operation": "unload_kitting",
+          "partFamily": "Fender Stamping Outer",
+          "containerQty": 2,
+          "instructions": "Drop off empty totes at Press 3-8"
+        },
+        {
+          "id": "red-stop-06",
+          "nodeId": "node-stop-6",
+          "stopSequence": 6,
+          "dwellTimeSeconds": 55,
+          "operation": "unload_kitting",
+          "partFamily": "Quarter Panel Outer",
+          "containerQty": 2,
+          "instructions": "Pickup full totes at Press 3-15 outfeed"
+        },
+        {
+          "id": "red-stop-07",
+          "nodeId": "node-stop-7",
+          "stopSequence": 7,
+          "dwellTimeSeconds": 40,
+          "operation": "unload_kitting",
+          "partFamily": "Bumper Beam Front",
+          "containerQty": 1,
+          "instructions": "Enter Line 2 corridor; drop off empty at 2-18"
+        },
+        {
+          "id": "red-stop-08",
+          "nodeId": "node-stop-8",
+          "stopSequence": 8,
+          "dwellTimeSeconds": 40,
+          "operation": "unload_kitting",
+          "partFamily": "Door Hinge Post Front",
+          "containerQty": 1,
+          "instructions": "Drop off empty / pickup full at 2-16"
+        },
+        {
+          "id": "red-stop-09",
+          "nodeId": "node-stop-9",
+          "stopSequence": 9,
+          "dwellTimeSeconds": 40,
+          "operation": "unload_kitting",
+          "partFamily": "Side Frame Inner",
+          "containerQty": 1,
+          "instructions": "Exchange tote at 2-15"
+        },
+        {
+          "id": "red-stop-10",
+          "nodeId": "node-stop-10",
+          "stopSequence": 10,
+          "dwellTimeSeconds": 40,
+          "operation": "unload_kitting",
+          "partFamily": "Side Frame Outer",
+          "containerQty": 1,
+          "instructions": "Drop off empty at 2-14"
+        },
+        {
+          "id": "red-stop-11",
+          "nodeId": "node-stop-11",
+          "stopSequence": 11,
+          "dwellTimeSeconds": 40,
+          "operation": "unload_kitting",
+          "partFamily": "Engine Cradle Left",
+          "containerQty": 1,
+          "instructions": "Exchange tote at 2-13"
+        },
+        {
+          "id": "red-stop-12",
+          "nodeId": "node-stop-12",
+          "stopSequence": 12,
+          "dwellTimeSeconds": 40,
+          "operation": "unload_kitting",
+          "partFamily": "Spare Tire Well",
+          "containerQty": 1,
+          "instructions": "Drop off empty at 2-11"
+        },
+        {
+          "id": "red-stop-13",
+          "nodeId": "node-stop-13",
+          "stopSequence": 13,
+          "dwellTimeSeconds": 40,
+          "operation": "unload_kitting",
+          "partFamily": "Floor Pan Rear",
+          "containerQty": 1,
+          "instructions": "Exchange tote at 2-10.5 crossway"
+        },
+        {
+          "id": "red-stop-14",
+          "nodeId": "node-stop-14",
+          "stopSequence": 14,
+          "dwellTimeSeconds": 40,
+          "operation": "unload_kitting",
+          "partFamily": "Floor Pan Center",
+          "containerQty": 1,
+          "instructions": "Drop off empty at 2-9"
+        },
+        {
+          "id": "red-stop-15",
+          "nodeId": "node-stop-15",
+          "stopSequence": 15,
+          "dwellTimeSeconds": 40,
+          "operation": "unload_kitting",
+          "partFamily": "Rocker Outer Right",
+          "containerQty": 1,
+          "instructions": "Exchange tote at 2-7"
+        },
+        {
+          "id": "red-stop-16",
+          "nodeId": "node-stop-16",
+          "stopSequence": 16,
+          "dwellTimeSeconds": 40,
+          "operation": "unload_kitting",
+          "partFamily": "Rocker Outer Left",
+          "containerQty": 1,
+          "instructions": "Drop off empty at 2-6"
+        },
+        {
+          "id": "red-stop-17",
+          "nodeId": "node-stop-17",
+          "stopSequence": 17,
+          "dwellTimeSeconds": 40,
+          "operation": "unload_kitting",
+          "partFamily": "Seat Cross Sill",
+          "containerQty": 1,
+          "instructions": "Exchange tote at 2-5"
+        },
+        {
+          "id": "red-stop-18",
+          "nodeId": "node-stop-18",
+          "stopSequence": 18,
+          "dwellTimeSeconds": 45,
+          "operation": "unload_kitting",
+          "partFamily": "Tunnel Reinforcement",
+          "containerQty": 2,
+          "instructions": "Drop off empty at 2-3/4"
+        },
+        {
+          "id": "red-stop-19",
+          "nodeId": "node-stop-19",
+          "stopSequence": 19,
+          "dwellTimeSeconds": 45,
+          "operation": "unload_kitting",
+          "partFamily": "Cowl Top Panel",
+          "containerQty": 2,
+          "instructions": "Exchange totes at 2-1/2 before North Exit"
+        },
+        {
+          "id": "red-stop-20",
+          "nodeId": "node-stop-20",
+          "stopSequence": 20,
+          "dwellTimeSeconds": 75,
+          "operation": "pickup_empty_containers",
+          "partFamily": "Wire Baskets & Scrap Totes",
+          "containerQty": 4,
+          "instructions": "Baskets / Empty Staging at Forklift Charger (G36)"
+        },
+        {
+          "id": "red-stop-21",
+          "nodeId": "node-stop-4",
+          "stopSequence": 21,
+          "dwellTimeSeconds": 45,
+          "operation": "unload_kitting",
+          "partFamily": "Door Shell Blanks",
+          "containerQty": 2,
+          "instructions": "Second visit to 4-2/3 crossway; pickup completed batch"
+        },
+        {
+          "id": "red-stop-22",
+          "nodeId": "node-stop-6",
+          "stopSequence": 22,
+          "dwellTimeSeconds": 50,
+          "operation": "unload_kitting",
+          "partFamily": "Quarter Panel Outer",
+          "containerQty": 2,
+          "instructions": "Second visit to 3-15; pull return dollies"
+        },
+        {
+          "id": "red-stop-23",
+          "nodeId": "node-stop-23",
+          "stopSequence": 23,
+          "dwellTimeSeconds": 120,
+          "operation": "supermarket_reload",
+          "partFamily": "Finished Goods & Reload Empties",
+          "containerQty": 4,
+          "instructions": "Drop off full totes at Supermarket Flow Racks (Rows C/B/A); reload empties. Verify totes pushed to front!"
+        }
+      ]
+    },
+    {
+      "id": "route-white",
+      "name": "White Route - AP5 Conditional Extension",
+      "code": "WHITE-ROUTE",
+      "color": "#38BDF8",
+      "active": false,
+      "description": "Alternate conditional route: White Route picks stops 1-10 when AP5 part is running.",
+      "stops": [
+        {
+          "id": "white-stop-01",
+          "nodeId": "node-stop-23",
+          "stopSequence": 1,
+          "dwellTimeSeconds": 60,
+          "operation": "supermarket_reload",
+          "partFamily": "Supermarket Departure",
+          "containerQty": 3
+        },
+        {
+          "id": "white-stop-02",
+          "nodeId": "node-stop-1",
+          "stopSequence": 2,
+          "dwellTimeSeconds": 50,
+          "operation": "unload_kitting",
+          "partFamily": "AP5 Feeder Totes",
+          "containerQty": 2
+        },
+        {
+          "id": "white-stop-03",
+          "nodeId": "node-stop-2",
+          "stopSequence": 3,
+          "dwellTimeSeconds": 45,
+          "operation": "unload_kitting",
+          "partFamily": "AP5 Infeed",
+          "containerQty": 2
+        },
+        {
+          "id": "white-stop-04",
+          "nodeId": "node-stop-3",
+          "stopSequence": 4,
+          "dwellTimeSeconds": 40,
+          "operation": "unload_kitting",
+          "partFamily": "AP5 Buffer",
+          "containerQty": 1
+        },
+        {
+          "id": "white-stop-05",
+          "nodeId": "node-stop-4",
+          "stopSequence": 5,
+          "dwellTimeSeconds": 45,
+          "operation": "unload_kitting",
+          "partFamily": "Crossway Buffer",
+          "containerQty": 2
+        },
+        {
+          "id": "white-stop-06",
+          "nodeId": "node-stop-20",
+          "stopSequence": 6,
+          "dwellTimeSeconds": 60,
+          "operation": "pickup_empty_containers",
+          "partFamily": "Empty Baskets",
+          "containerQty": 3
+        },
+        {
+          "id": "white-stop-07",
+          "nodeId": "node-stop-23",
+          "stopSequence": 7,
+          "dwellTimeSeconds": 60,
+          "operation": "supermarket_reload",
+          "partFamily": "Supermarket Return",
+          "containerQty": 3
+        }
+      ]
+    }
+  ],
+  "activeRouteId": "route-red",
+  "taktTimeTargetSeconds": 2400,
+  "tuggerTrainConfig": {
+    "maxSpeedKmH": 10,
+    "numberOfCarts": 3,
+    "cartLengthMeters": 1.6,
+    "hitchDistanceMeters": 0.5,
+    "safetyClearanceMeters": 0.6,
+    "accelerationMs2": 0.8
+  },
+  "schemaVersion": 1
+}

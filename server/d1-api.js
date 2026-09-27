@@ -1,3 +1,5 @@
+import { handleTuggerRequest } from './tugger-api.mjs';
+import { validateProcessChanges } from '../js/process-variables.mjs';
 import {
   serializeConversation,
   serializeConversationMessage,
@@ -399,6 +401,10 @@ function buildCurrentStatusFromIssue(issue = {}) {
 }
 
 function buildIssueRowFromClient(plantId, issueId, issue = {}) {
+  const solution = issue.solution?.current || issue.solution;
+  if (solution?.processChanges !== undefined) {
+    solution.processChanges = validateProcessChanges(solution.processChanges);
+  }
   const currentStatus = buildCurrentStatusFromIssue(issue);
   const lifecycle = issue.lifecycle || {};
   const timer = issue.timer && typeof issue.timer === 'object' ? issue.timer : null;
@@ -511,6 +517,7 @@ function buildAttachmentRowFromClient(plantId, issueId, attachment = {}, index =
 function buildEventRowFromClient(plantId, issueId, event = {}, index = 0) {
   const eventAt = asIso(event.eventAt || event.createdAt, nowIso());
   const payload = event.payload || {};
+  if (payload.processChanges !== undefined) payload.processChanges = validateProcessChanges(payload.processChanges);
   return {
     event_id: stringOrNull(event.eventId) || stringOrNull(event.id) || `evt_${Date.now().toString(36)}_${index}`,
     issue_id: issueId,
@@ -2631,7 +2638,7 @@ function fallbackInternalMatches(candidates = [], machineCode = '') {
     }));
 }
 
-export const __testOnly = { similarFixesCandidateQuery, fallbackInternalMatches, similarFixesTerms, normalizeSimilarFixesStatusHistory };
+export const __testOnly = { buildIssueRowFromClient, buildEventRowFromClient, similarFixesCandidateQuery, fallbackInternalMatches, similarFixesTerms, normalizeSimilarFixesStatusHistory };
 
 async function findSimilarFixes(db, plantId, body, user, env) {
   await requirePlantPermission(db, plantId, user, 'canViewPlant');
@@ -3797,6 +3804,13 @@ export async function handleD1ApiRequest(request, env, { authenticateRequest } =
 
   try {
     const db = getDb(env);
+    const tuggerMatch = url.pathname.match(/^\/api\/plants\/([^/]+)\/tugger\/(draft|published|publish|events)$/);
+    if (tuggerMatch) {
+      if (typeof authenticateRequest !== 'function') throw Object.assign(new Error('Authentication unavailable.'), { status: 500 });
+      const user = normalizeAuthUser(await authenticateRequest(request, env));
+      return handleTuggerRequest(request, db, user, decodePathSegment(tuggerMatch[1]), tuggerMatch[2]);
+    }
+
     const meMatch = request.method === 'GET' && url.pathname === '/api/me';
     const meUpdateMatch = request.method === 'PATCH' && url.pathname === '/api/me';
     const meStorePurchaseMatch = request.method === 'POST' && url.pathname === '/api/me/store-purchases';

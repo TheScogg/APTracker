@@ -1,11 +1,11 @@
 window.__APP_BUILD_INFO__ = {
-  "version": "ae6b313",
-  "assetVersion": "ae6b313-3694434d",
-  "commit": "ae6b313196d9c46bb598e7441a8787864fa83da5",
-  "shortCommit": "ae6b313",
+  "version": "1659024",
+  "assetVersion": "1659024-5dab762d",
+  "commit": "1659024acc3fe5f069a43c8e30d055217b0c7749",
+  "shortCommit": "1659024",
   "branch": "main",
-  "commitDate": "2026-08-15T12:42:51-04:00",
-  "builtAt": "2026-08-15T17:32:02.385Z",
+  "commitDate": "2026-08-15T13:38:42-04:00",
+  "builtAt": "2026-09-22T00:28:44.637Z",
   "dirty": true
 };
-window.__APP_VERSION__ = "ae6b313";
+window.__APP_VERSION__ = "1659024";
