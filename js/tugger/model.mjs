@@ -4,13 +4,102 @@ export const uid = prefix => `${prefix}-${crypto.randomUUID()}`;
 export const snap = n => Math.round(n / 10) * 10;
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const nodeFor = (plan, id) => plan.nodes.find(n => n.id === id);
+export const ZONE_TYPES = new Set(['zone', 'supermarket', 'dock']);
+export const isZoneType = type => ZONE_TYPES.has(type);
 export function blankPlan(name = 'Factory floor') {
   return { schemaVersion: 1, name, gridWidth: 1450, gridHeight: 820, gridScale: 20, nodes: [], segments: [], pressRows: [], routes: [{ id: uid('route'), name: 'Route 1', color: '#f97352', stops: [], loop: false }] };
 }
-export function normalizePlan(input) {
+function endpointId(plan, value) {
+  if (typeof value === 'string' && plan.nodes.some(n => n.id === value)) return value;
+  if (Number.isInteger(value) && plan.nodes[value]) return plan.nodes[value].id;
+  if (value && typeof value === 'object') {
+    if (typeof value.id === 'string' && plan.nodes.some(n => n.id === value.id)) return value.id;
+    if (Number.isInteger(value.index) && plan.nodes[value.index]) return plan.nodes[value.index].id;
+    if (Number.isFinite(value.x) && Number.isFinite(value.y)) {
+      const nearest = plan.nodes.reduce((best, node) => {
+        const d = distance(node, value);
+        return d < best.distance ? { node, distance: d } : best;
+      }, { node: null, distance: 28 });
+      if (nearest.node) return nearest.node.id;
+    }
+  }
+  return null;
+}
+
+function repairSegments(plan) {
+  const warnings = [];
+  const direction = value => ({
+    'two-way': 'two_way', bidirectional: 'two_way', both: 'two_way',
+    'one-way': 'one_way_forward', forward: 'one_way_forward', reverse: 'one_way_reverse'
+  }[String(value || '').trim().toLowerCase()] || value);
+  plan.segments.forEach((segment, index) => {
+    const before = { sourceNodeId: segment.sourceNodeId, targetNodeId: segment.targetNodeId, direction: segment.direction, widthMeters: segment.widthMeters, speedLimitKmH: segment.speedLimitKmH };
+    segment.sourceNodeId = [segment.sourceNodeId, segment.source, segment.from, segment.fromNodeId, segment.start].map(value => endpointId(plan, value)).find(Boolean) || null;
+    segment.targetNodeId = [segment.targetNodeId, segment.target, segment.to, segment.toNodeId, segment.end].map(value => endpointId(plan, value)).find(Boolean) || null;
+    segment.direction = direction(segment.direction ?? segment.travelDirection) || 'two_way';
+    segment.widthMeters = Number.isFinite(Number(segment.widthMeters)) ? Number(segment.widthMeters) : Number(segment.width) || 3;
+    segment.speedLimitKmH = Number.isFinite(Number(segment.speedLimitKmH)) ? Number(segment.speedLimitKmH) : Number(segment.speed) || 6;
+    const missingEndpoint = !segment.sourceNodeId || !segment.targetNodeId || segment.sourceNodeId === segment.targetNodeId;
+    const invalidShape = !['two_way','one_way_forward','one_way_reverse'].includes(segment.direction) || !(segment.speedLimitKmH > 0 && segment.speedLimitKmH <= 30) || !(segment.widthMeters > 0 && segment.widthMeters <= 20);
+    if (missingEndpoint) {
+      segment.disabled = true;
+      segment.repairState = 'needs_repair';
+      warnings.push(`${segment.name || `Aisle ${index + 1}`} has an endpoint that no longer exists. It is excluded from routing.`);
+    } else if (invalidShape) {
+      // Keep the aisle usable when old exports omitted optional travel fields;
+      // publication validation still catches genuinely unsafe values.
+      segment.direction = ['two_way','one_way_forward','one_way_reverse'].includes(segment.direction) ? segment.direction : 'two_way';
+      segment.widthMeters = segment.widthMeters > 0 && segment.widthMeters <= 20 ? segment.widthMeters : 3;
+      segment.speedLimitKmH = segment.speedLimitKmH > 0 && segment.speedLimitKmH <= 30 ? segment.speedLimitKmH : 6;
+      warnings.push(`${segment.name || `Aisle ${index + 1}`} used safe defaults for direction, width, or speed.`);
+    }
+    if (JSON.stringify(before) !== JSON.stringify({ sourceNodeId: segment.sourceNodeId, targetNodeId: segment.targetNodeId, direction: segment.direction, widthMeters: segment.widthMeters, speedLimitKmH: segment.speedLimitKmH }) && !warnings.length) {
+      warnings.push(`${segment.name || `Aisle ${index + 1}`} was repaired while opening the workspace.`);
+    }
+  });
+  return warnings;
+}
+
+export function normalizePlan(input, options = {}) {
   const p = clone(input?.plan || input);
   if (!p || !Array.isArray(p.nodes) || !Array.isArray(p.segments) || !Array.isArray(p.routes)) throw new Error('Choose a Tugger Studio or original route-editor JSON plan.');
   p.schemaVersion = 1; p.pressRows ||= []; p.gridScale ||= 20;
+  if (options.repairSegments) {
+    const warnings = repairSegments(p);
+    if (warnings.length) p.repairWarnings = [...new Set([...(p.repairWarnings || []), ...warnings])];
+  }
+  // Older plans may omit user-entered stop fields. Normalize them once so
+  // every renderer can safely display imported data.
+  p.routes.forEach(r => (r.stops || []).forEach(s => {
+    s.operation = String(s.operation || 'Exchange');
+    s.instructions = String(s.instructions || '');
+    s.dwellTimeSeconds = Number.isFinite(s.dwellTimeSeconds) ? s.dwellTimeSeconds : 60;
+  }));
+  // Zones are containers; give each one a real graph endpoint so aisles and
+  // route stops can connect to a door/access point without using the zone body.
+  const zoneAnchorIds = new Map();
+  for (const zone of p.nodes.filter(n => isZoneType(n.type))) {
+    let anchor = p.nodes.find(n => n.type === 'zone_anchor' && n.parentZoneId === zone.id);
+    if (!anchor) {
+      const width = Number.isFinite(zone.width) ? zone.width : 0;
+      const height = Number.isFinite(zone.height) ? zone.height : 0;
+      const x = Math.max(0, Math.min(p.gridWidth, snap(zone.x + width / 2)));
+      const y = Math.max(0, Math.min(p.gridHeight, snap(zone.y + height)));
+      anchor = { id: uid('anchor'), name: `${zone.name} · Door A`, type: 'zone_anchor', x, y, parentZoneId: zone.id, role: 'door', label: 'Door A' };
+      p.nodes.push(anchor);
+    }
+    zoneAnchorIds.set(zone.id, anchor.id);
+  }
+  p.segments.forEach(s => {
+    if (zoneAnchorIds.has(s.sourceNodeId)) s.sourceNodeId = zoneAnchorIds.get(s.sourceNodeId);
+    if (zoneAnchorIds.has(s.targetNodeId)) s.targetNodeId = zoneAnchorIds.get(s.targetNodeId);
+  });
+  if (options.repairSegments) {
+    const loopWarnings = p.segments.filter(s => s.sourceNodeId && s.sourceNodeId === s.targetNodeId && !s.disabled);
+    loopWarnings.forEach(s => { s.disabled = true; s.repairState = 'needs_repair'; });
+    if (loopWarnings.length) p.repairWarnings = [...new Set([...(p.repairWarnings || []), ...loopWarnings.map(s => `${s.name || 'Aisle'} connects a zone to itself after normalization. It is excluded from routing.`)])];
+  }
+  p.routes.forEach(r => r.stops?.forEach(s => { if (zoneAnchorIds.has(s.nodeId)) s.nodeId = zoneAnchorIds.get(s.nodeId); }));
   const errors = structureErrors(p);
   if (errors.length) throw new Error(errors[0]);
   p.routes.forEach(r => { r.loop ??= false; r.stops.sort((a,b) => (a.stopSequence || 0) - (b.stopSequence || 0)); });
@@ -26,10 +115,19 @@ export function structureErrors(p) {
   const unique = arr => new Set(arr.map(x => x?.id)).size === arr.length;
   if ([p.nodes,p.segments,p.pressRows,p.routes].some(list=>list.some(x=>!x || typeof x!=='object'))) return ['Invalid map item.'];
   if (!text(p.name) || ![p.gridWidth,p.gridHeight,p.gridScale].every(v=>Number.isFinite(v) && v > 0 && v <= 20000)) errors.push('Map name, size, or scale is invalid.');
-  for (const list of [p.nodes,p.segments,p.pressRows,p.routes]) if (!unique(list) || list.some(x=>!x || !id(x.id))) errors.push('Map IDs must be unique and valid.');
-  for (const n of p.nodes) if (!coord(n.x) || !coord(n.y) || !text(n.name) || !['press_stop','supermarket','depot','aisle_junction','dock','pickup','dropoff','landmark'].includes(n.type)) errors.push('Invalid location coordinates, name, or type.');
-  for (const s of p.segments) if (!nodeFor(p,s.sourceNodeId) || !nodeFor(p,s.targetNodeId) || s.sourceNodeId===s.targetNodeId || !['two_way','one_way_forward','one_way_reverse'].includes(s.direction) || !(s.speedLimitKmH > 0 && s.speedLimitKmH <= 30) || !(s.widthMeters > 0 && s.widthMeters <= 20)) errors.push('An aisle has invalid endpoints, direction, width, or speed.');
-  for (const row of p.pressRows) if (!text(row.name) || !coord(row.x) || !coord(row.y) || !(row.width > 0 && row.width <= 2000) || !(row.height > 0 && row.height <= 2000) || !Array.isArray(row.bays) || row.bays.length>100 || row.bays.some(b=>!b || !id(b.id) || !text(b.pressCode))) errors.push('Invalid press row.');
+  const allIds = [...p.nodes,...p.segments,...p.pressRows,...p.routes].map(x=>x?.id);
+  if (new Set(allIds).size !== allIds.length || [p.nodes,p.segments,p.pressRows,p.routes].some(list=>!unique(list) || list.some(x=>!x || !id(x.id)))) errors.push('Map IDs must be unique across locations, aisles, rows, and routes.');
+  for (const n of p.nodes) {
+    if (!coord(n.x) || !coord(n.y) || !text(n.name) || !['press_stop','zone','supermarket','depot','aisle_junction','dock','pickup','dropoff','landmark','zone_anchor','shelf'].includes(n.type)) errors.push('Invalid location coordinates, name, or type.');
+    if (isZoneType(n.type) && ((n.width !== undefined && !(n.width > 0 && n.width <= 20000)) || (n.height !== undefined && !(n.height > 0 && n.height <= 20000)) || (n.width !== undefined && n.x + n.width > p.gridWidth) || (n.height !== undefined && n.y + n.height > p.gridHeight))) errors.push('Zone dimensions or floor bounds are invalid.');
+    if (isZoneType(n.type) && n.color !== undefined && !/^#[0-9a-f]{6}$/i.test(n.color)) errors.push('Zone color is invalid.');
+    if (n.type === 'shelf') {
+      const zone = p.nodes.find(z => z.id === n.parentZoneId && isZoneType(z.type));
+      if (!zone || !(n.width > 0 && n.width <= 2000) || !(n.height > 0 && n.height <= 2000) || n.x + n.width > zone.x + zone.width || n.y + n.height > zone.y + zone.height || n.x < zone.x || n.y < zone.y) errors.push('Shelf must have valid dimensions and fit inside a dock or supermarket zone.');
+    }
+  }
+  for (const s of p.segments) if (!s.disabled && (!nodeFor(p,s.sourceNodeId) || !nodeFor(p,s.targetNodeId) || s.sourceNodeId===s.targetNodeId || !['two_way','one_way_forward','one_way_reverse'].includes(s.direction) || !(s.speedLimitKmH > 0 && s.speedLimitKmH <= 30) || !(s.widthMeters > 0 && s.widthMeters <= 20))) errors.push('An aisle has invalid endpoints, direction, width, or speed.');
+  for (const row of p.pressRows) if (!text(row.name) || !coord(row.x) || !coord(row.y) || row.x + row.width > p.gridWidth || row.y + row.height > p.gridHeight || !(row.width > 0 && row.width <= 2000) || !(row.height > 0 && row.height <= 2000) || !Array.isArray(row.bays) || row.bays.length>100 || row.bays.some(b=>!b || !id(b.id) || !text(b.pressCode))) errors.push('Invalid press row or floor bounds.');
   for (const r of p.routes) {
     if (!text(r.name) || !/^#[0-9a-f]{6}$/i.test(r.color) || !Array.isArray(r.stops) || r.stops.length > 150) { errors.push('Invalid route name, color, or stop count.'); continue; }
     if (r.stops.some(s=>!s || typeof s!=='object')) { errors.push('Invalid route stop.'); continue; }
@@ -43,12 +141,15 @@ export function projectPoint(p, a, b) {
   const t = l2 ? Math.max(0,Math.min(1,((p.x-a.x)*(b.x-a.x)+(p.y-a.y)*(b.y-a.y))/l2)) : 0;
   return { x:a.x+t*(b.x-a.x), y:a.y+t*(b.y-a.y), t };
 }
-export function snapPoint(plan, point, radius = 14) {
-  let best = {x:snap(point.x), y:snap(point.y)}, d = radius;
+export function snapPoint(plan, point, radius = 14, grid = true) {
+  let best = grid ? {x:snap(point.x), y:snap(point.y)} : {x:point.x, y:point.y}, d = radius;
   for (const n of plan.nodes) if (distance(n,point)<d) { best={x:n.x,y:n.y}; d=distance(n,point); }
   if (d < radius) return best;
   for (const s of plan.segments) {
-    const p=projectPoint(point,nodeFor(plan,s.sourceNodeId),nodeFor(plan,s.targetNodeId));
+    if (s.disabled) continue;
+    const a = nodeFor(plan,s.sourceNodeId), b = nodeFor(plan,s.targetNodeId);
+    if (!a || !b) continue;
+    const p=projectPoint(point,a,b);
     if (distance(p,point)<d) { best={x:p.x,y:p.y}; d=distance(p,point); }
   }
   return best;
@@ -67,7 +168,9 @@ function intersection(a,b,c,d) {
 }
 export function splitAtNodes(plan) {
   plan.segments=plan.segments.flatMap(s=>{
+    if (s.disabled) return [s];
     const a=nodeFor(plan,s.sourceNodeId),b=nodeFor(plan,s.targetNodeId);
+    if (!a || !b) return [s];
     const ns=plan.nodes.filter(n=>distance(n,projectPoint(n,a,b))<0.1).sort((x,y)=>distance(a,x)-distance(a,y));
     return ns.slice(1).map((n,i)=>({...s,id:i===0?s.id:uid('aisle'),sourceNodeId:ns[i].id,targetNodeId:n.id}));
   });
@@ -123,17 +226,17 @@ export function getPressPorts(row) {
   });
   return ports;
 }
-export function findNearestAislePoint(plan, point, maxDistance = 200) {
+export function findNearestAislePoint(plan, point, maxDistance = 200, grid = true) {
   let best = null, bestDist = maxDistance;
   for (const s of plan.segments) {
-    if (s.closed) continue;
+    if (s.closed || s.disabled) continue;
     const a = nodeFor(plan, s.sourceNodeId), b = nodeFor(plan, s.targetNodeId);
     if (!a || !b) continue;
     const proj = projectPoint(point, a, b);
     const d = distance(point, proj);
     if (d < bestDist) {
       bestDist = d;
-      best = { x: snap(proj.x), y: snap(proj.y), segment: s, distance: d };
+      best = { x: grid ? snap(proj.x) : proj.x, y: grid ? snap(proj.y) : proj.y, segment: s, distance: d };
     }
   }
   if (best) {
@@ -143,14 +246,8 @@ export function findNearestAislePoint(plan, point, maxDistance = 200) {
   }
   return best;
 }
-export function connectPressToAisle(plan, port, targetPoint, routeId) {
-  if (!port || !targetPoint) return null;
-  let junction = plan.nodes.find(n => distance(n, targetPoint) < 8);
-  if (!junction) {
-    junction = { id: uid('junction'), name: 'Aisle junction', type: 'aisle_junction', x: snap(targetPoint.x), y: snap(targetPoint.y) };
-    plan.nodes.push(junction);
-    splitAtNodes(plan);
-  }
+export function ensurePressStop(plan, port) {
+  if (!port) return null;
   let stopNode = plan.nodes.find(n => n.type === 'press_stop' && ((n.pressId && n.pressId === port.pressId && n.side === port.side && (!port.bayId || n.bayId === port.bayId)) || distance(n, port) < 10));
   if (!stopNode) {
     stopNode = {
@@ -164,7 +261,20 @@ export function connectPressToAisle(plan, port, targetPoint, routeId) {
       side: port.side
     };
     plan.nodes.push(stopNode);
-  } else {
+  }
+  return stopNode;
+}
+export function connectPressToAisle(plan, port, targetPoint, routeId = null) {
+  if (!port || !targetPoint) return null;
+  if (port.x < 0 || port.y < 0 || port.x > plan.gridWidth || port.y > plan.gridHeight) throw new Error('This press access point is outside the floor. Move the row inward before connecting it.');
+  let junction = plan.nodes.find(n => distance(n, targetPoint) < 8);
+  if (!junction) {
+    junction = { id: uid('junction'), name: 'Aisle junction', type: 'aisle_junction', x: snap(targetPoint.x), y: snap(targetPoint.y) };
+    plan.nodes.push(junction);
+    splitAtNodes(plan);
+  }
+  const stopNode = ensurePressStop(plan, port);
+  if (plan.segments.some(s => s.sourceNodeId === stopNode.id || s.targetNodeId === stopNode.id)) {
     // Remove existing segments connected to this stop node to prevent orphans
     plan.segments = plan.segments.filter(s => s.sourceNodeId !== stopNode.id && s.targetNodeId !== stopNode.id);
   }
@@ -192,7 +302,7 @@ export function connectPressToAisle(plan, port, targetPoint, routeId) {
 export function routePath(plan, route) {
   const adjacency=new Map(plan.nodes.map(n=>[n.id,[]]));
   for (const s of plan.segments) {
-    if(s.closed) continue;
+    if(s.closed || s.disabled) continue;
     const a=nodeFor(plan,s.sourceNodeId),b=nodeFor(plan,s.targetNodeId); if(!a || !b) continue;
     const meters=distance(a,b)/plan.gridScale, seconds=meters/(s.speedLimitKmH/3.6);
     if(s.direction!=='one_way_reverse') adjacency.get(a.id).push({to:b.id,meters,seconds,segment:s.id});
@@ -212,9 +322,9 @@ export function routePath(plan, route) {
       for(const edge of adjacency.get(current)||[]) if(best+edge.seconds<(costs.get(edge.to)??Infinity)) { costs.set(edge.to,best+edge.seconds);prev.set(edge.to,{from:current,...edge}); }
     }
     if(!costs.has(to.nodeId)) {problems.push({id:to.nodeId,message:`No permitted path to ${nodeFor(plan,to.nodeId)?.name || 'missing stop'}.`});legs.push({from:from.id,to:to.id,points:[],meters:0,seconds:0});continue;}
-    let cursor=to.nodeId,ids=[cursor],lm=0,ls=0;
-    while(cursor!==from.nodeId) {const e=prev.get(cursor);if(!e) break;lm+=e.meters;ls+=e.seconds;cursor=e.from;ids.unshift(cursor);}
-    legs.push({from:from.id,to:to.id,points:ids.map(id=>nodeFor(plan,id)),meters:lm,seconds:ls});meters+=lm;seconds+=ls;
+    let cursor=to.nodeId,ids=[cursor],segmentIds=[],lm=0,ls=0;
+    while(cursor!==from.nodeId) {const e=prev.get(cursor);if(!e) break;segmentIds.unshift(e.segment);lm+=e.meters;ls+=e.seconds;cursor=e.from;ids.unshift(cursor);}
+    legs.push({from:from.id,to:to.id,points:ids.map(id=>nodeFor(plan,id)),segmentIds,meters:lm,seconds:ls});meters+=lm;seconds+=ls;
   }
   const dwell=stops.reduce((n,s)=>n+s.dwellTimeSeconds,0);
   return {legs,problems,meters,seconds,dwell,totalSeconds:seconds+dwell};
@@ -231,13 +341,14 @@ export function segmentHitsRow(a,b,row,padding=0) {
 }
 export function validatePlan(plan) {
   const problems=structureErrors(plan).map(message=>({message}));if(problems.length) return problems;
+  for (const s of plan.segments) if (s.disabled) problems.push({id:s.id,message:`${s.name || 'Aisle'} needs repair before publishing.`});
   if(!plan.routes.length) problems.push({message:'Add at least one route.'});
   for(const row of plan.pressRows) {
     if(row.x+row.width>plan.gridWidth || row.y+row.height>plan.gridHeight) problems.push({id:row.id,message:`${row.name} extends outside the floor.`});
     for(const other of plan.pressRows) if(row.id<other.id && overlaps(row,other)) problems.push({id:row.id,message:`${row.name} overlaps ${other.name}.`});
   }
   for(const n of plan.nodes) if(n.x>plan.gridWidth || n.y>plan.gridHeight) problems.push({id:n.id,message:`${n.name} is outside the floor.`});
-  for(const s of plan.segments) if(!s.closed && plan.pressRows.some(r=>segmentHitsRow(nodeFor(plan,s.sourceNodeId),nodeFor(plan,s.targetNodeId),r))) problems.push({id:s.id,message:`${s.name || 'Aisle'} crosses a press footprint.`});
+  for(const s of plan.segments) if(!s.closed && !s.clearanceExempt && plan.pressRows.some(r=>segmentHitsRow(nodeFor(plan,s.sourceNodeId),nodeFor(plan,s.targetNodeId),r))) problems.push({id:s.id,message:`${s.name || 'Aisle'} crosses a press footprint. Mark it as an intentional corridor or redraw it around the row.`});
   for(const r of plan.routes) {
     if(!r.name.trim() || r.stops.length<2) problems.push({routeId:r.id,message:`${r.name || 'Route'} needs a name and at least two stops.`});
     for(const s of r.stops) {
@@ -248,11 +359,31 @@ export function validatePlan(plan) {
   }
   return problems;
 }
-export function removeItems(plan, ids) {
+// Route checks include geometry on the chosen path, but exclude unrelated routes.
+export function validateRoute(plan, route) {
+  if (!route) return [{message:'Choose a route to validate.'}];
+  const problems=validatePlan(plan), path=routePath(plan,route);
+  const used=new Set(path.legs.flatMap(leg=>leg.segmentIds||[]));
+  const visited=new Set(path.legs.flatMap(leg=>leg.points.map(point=>point.id)));
+  route.stops.forEach(stop=>visited.add(stop.nodeId));
+  return problems.filter(problem=>problem.routeId===route.id || (!problem.routeId && (!problem.id || used.has(problem.id) || visited.has(problem.id))));
+}
+export function removeItems(plan, ids, options = {}) {
   const set=new Set(ids);
+  plan.pressRows.filter(r=>set.has(r.id)).forEach(row=>plan.nodes.filter(n=>n.pressId===row.id).forEach(n=>set.add(n.id)));
+  plan.nodes.filter(n => n.parentZoneId && set.has(n.parentZoneId)).forEach(n => set.add(n.id));
   plan.nodes=plan.nodes.filter(n=>!set.has(n.id));plan.pressRows=plan.pressRows.filter(r=>!set.has(r.id));
   plan.segments=plan.segments.filter(s=>!set.has(s.id)&&!set.has(s.sourceNodeId)&&!set.has(s.targetNodeId));
-  // Keep dangling route references visible to validation; never silently drop work instructions.
+  if (options.removeRouteStops) plan.routes.forEach(r=>{r.stops=r.stops.filter(s=>!set.has(s.nodeId));r.stops.forEach((s,i)=>s.stopSequence=i+1);});
+}
+
+export function syncPressStops(plan, rowId) {
+  const row = plan.pressRows.find(r=>r.id === rowId);
+  if (!row) return;
+  getPressPorts(row).forEach(port => {
+    const stop = plan.nodes.find(n => n.type === 'press_stop' && n.pressId === row.id && n.bayId === port.bayId && n.side === port.side);
+    if (stop) { stop.x = port.x; stop.y = port.y; stop.name = `${port.pressCode || 'Press'} · ${port.label}`; }
+  });
 }
 export function timeline(plan, route) {
   const path=routePath(plan,route),items=[];

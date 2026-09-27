@@ -1598,7 +1598,8 @@
           "containerQty": 4,
           "instructions": "Drop off full totes at Supermarket Flow Racks (Rows C/B/A); reload empties. Verify totes pushed to front!"
         }
-      ]
+      ],
+      "targetMinutes": 40
     },
     {
       "id": "route-white",

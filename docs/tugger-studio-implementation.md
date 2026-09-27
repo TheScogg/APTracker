@@ -12,9 +12,13 @@
 
 ## Editor workflow
 
-Choose a build tool, then click the floor. Presses and rows show a placement preview, snap to a ten-unit grid, and support rotation (`R`), drag, resize handles, duplication, and multi-selection. Shift-drag selects a rectangle; empty-floor drag pans. All changes can be undone/redone. Press rows have editable individual press codes and front/rear service locations. Barriers use solid non-traversable footprints.
+Choose a build tool, then click the floor. Presses, rows, zones, and shelves show a placement preview, snap to a ten-unit grid, and support drag, bottom-right resize handles, duplication, and multi-selection. Custom zones are drawn as independent rectangles, so overlapping zones remain additive; each zone has an editable name and translucent color. Shift-drag selects a rectangle; empty-floor drag pans. All changes can be undone/redone. Press rows have editable individual press codes and front/rear service locations. Shelves can be drawn inside dock, supermarket, or custom zones and move with their parent zone. Barriers use solid non-traversable footprints.
 
 The aisle tool draws orthogonal sections through clicked points. Endpoints snap to existing nodes or aisle centerlines. Crossings and endpoints inside existing aisles split the graph at a shared junction. Direction, closure, width, and assumed speed are editable in the inspector. Press overlap and out-of-bounds placements are blocked; publication additionally rejects aisle centerlines crossing footprints.
+
+Field-test follow-up adds direct aisle selection, incremental pan deltas, free-move support, globally unique ID checks, floor-bound resizing, remapped zone duplication, press-stop synchronization during row edits, keyboard-usable press ports, intersection-based box selection, intentional corridor overrides, grouped validation review, duplicate-stop confirmation, route target comparison, and safe removal of row-owned graph nodes.
+
+The Map panel supports an optional locked photo reference layer, bookmarks for common floor areas, and a command palette (`/`). The driver viewer exposes schedule date and shift selectors, normalizes combined press aliases, and reports matched stop counts with the schedule load time.
 
 In Route mode, click service locations in visiting order. Every visit has its own ID, so revisiting a press is supported. Edit the operation, driver instructions, and dwell time; drag the stop list or use its accessible up/down buttons. Loop routes include the final-to-first leg. Routing uses permitted aisle directions and excludes closed segments. Simulation follows that route with dwell at each stop; speed and a seek slider are available. Cycle time derives from drawing scale, aisle speed, and dwell. It does not include congestion or vehicle turning clearance.
 

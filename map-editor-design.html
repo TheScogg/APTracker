@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07131a">
+  <meta name="description" content="AP Tracker map editor design document and interactive prototype.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d9ff6a'/%3E%3Cpath d='M18 46 28 18h8l10 28h-7l-2.2-7H27.2L25 46Zm11-13h5l-2.5-8Z' fill='%2307131a'/%3E%3C/svg%3E">
+  <title>Map editor field guide · AP Tracker</title>
+  <style>
+    :root{
+      --ink:#07131a;--ink-2:#0b1b23;--panel:#10262e;--panel-2:#15323a;--line:#29434a;
+      --text:#edf6ed;--muted:#98b0ad;--soft:#c6d8d0;--lime:#d9ff6a;--orange:#ff9a68;
+      --cyan:#7de4d4;--red:#ff7570;--purple:#bca8ff;--shadow:0 18px 60px #0008;
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;background:var(--ink)}
+    body{margin:0;background:var(--ink);color:var(--text);font-size:16px;line-height:1.55}
+    a{color:inherit;text-decoration:none}
+    button{font:inherit;color:inherit}
+    button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+    .topbar{position:sticky;top:0;z-index:30;height:76px;display:flex;align-items:center;gap:26px;padding:0 clamp(18px,4vw,64px);background:#08171de8;border-bottom:1px solid #28434a;backdrop-filter:blur(16px)}
+    .brand{display:flex;align-items:center;gap:12px;white-space:nowrap;font-size:13px;letter-spacing:.08em;font-weight:800}
+    .brand-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--lime);color:var(--ink);font-size:13px;letter-spacing:-.08em}
+    .brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.16em;margin-top:2px;font-weight:700}
+    .topnav{display:flex;gap:18px;margin-left:auto;color:var(--muted);font-size:13px}
+    .topnav a:hover{color:var(--text)}
+    .top-cta{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:8px;background:var(--lime);color:var(--ink);font-size:12px;font-weight:800}
+    .layout{display:grid;grid-template-columns:230px minmax(0,1fr);max-width:1500px;margin:0 auto}
+    .side{position:sticky;top:76px;align-self:start;height:calc(100vh - 76px);padding:42px 22px;border-right:1px solid #1a353d}
+    .side-label{color:var(--muted);font-size:10px;letter-spacing:.18em;font-weight:800;margin:0 0 14px}
+    .side a{display:flex;gap:10px;padding:9px 10px;color:var(--muted);font-size:13px;border-radius:7px}
+    .side a:hover{background:#123039;color:var(--text)}
+    .side a span{color:#5d7b7b;width:18px;font-variant-numeric:tabular-nums}
+    .side .side-note{margin-top:34px;padding:13px 12px;border:1px solid #34544f;border-radius:10px;background:#11282a;color:#b7d0c3;font-size:12px;line-height:1.45}
+    main{min-width:0;padding:0 clamp(20px,5vw,76px) 110px}
+    .hero{padding:78px 0 50px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);gap:52px;align-items:end}
+    .eyebrow{display:flex;align-items:center;gap:9px;color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:.17em;text-transform:uppercase}
+    .eyebrow:before{content:"";display:inline-block;width:28px;height:2px;background:var(--orange)}
+    h1,h2,h3{font-family:ui-sans-serif,system-ui,sans-serif;letter-spacing:-.045em;line-height:1.03;margin:0}
+    h1{font-size:clamp(46px,7vw,92px);max-width:850px;margin-top:20px;font-weight:850}
+    h2{font-size:clamp(30px,4vw,52px);margin-bottom:16px}
+    h3{font-size:20px;margin-bottom:8px;letter-spacing:-.02em}
+    .hero p{max-width:670px;color:var(--soft);font-size:19px;line-height:1.55;margin:24px 0 0}
+    .hero-note{padding:24px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(155deg,#17323b,#0b2028);box-shadow:var(--shadow);position:relative;overflow:hidden}
+    .hero-note:after{content:"";position:absolute;right:-25px;bottom:-35px;width:130px;height:130px;border:1px solid #557b67;border-radius:50%;box-shadow:0 0 0 18px #264839,0 0 0 19px #557b67,0 0 0 38px #1c3c35,0 0 0 39px #557b67;opacity:.42}
+    .hero-note strong{display:block;color:var(--lime);font-size:30px;letter-spacing:-.05em;line-height:1.05;margin-bottom:10px;max-width:180px}
+    .hero-note span{display:block;color:var(--muted);font-size:13px;max-width:210px}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+    .chip{padding:7px 10px;border:1px solid #3a5a57;border-radius:999px;color:#cce4d3;background:#122a2b;font-size:12px;font-weight:700}
+    section{scroll-margin-top:100px}
+    .section-head{display:flex;justify-content:space-between;align-items:end;gap:30px;margin:68px 0 20px;padding-top:12px;border-top:1px solid #213c42}
+    .section-head p{max-width:420px;color:var(--muted);font-size:14px;margin:0}
+    .prototype{border:1px solid #365355;border-radius:16px;background:#0d2027;box-shadow:var(--shadow);overflow:hidden}
+    .proto-head{display:flex;align-items:center;gap:14px;padding:15px 18px;border-bottom:1px solid #2a454b;background:#122930}
+    .window-dots{display:flex;gap:6px}.window-dots i{width:8px;height:8px;border-radius:50%;background:#57726f}.window-dots i:first-child{background:var(--orange)}.window-dots i:nth-child(2){background:#e9cb66}.window-dots i:nth-child(3){background:var(--cyan)}
+    .proto-title{font-size:12px;font-weight:800;letter-spacing:.08em}.proto-hint{margin-left:auto;color:var(--muted);font-size:11px}
+    .proto-body{display:grid;grid-template-columns:62px minmax(0,1fr) 245px;min-height:500px}
+    .toolrail{padding:12px 8px;background:#0b1b21;border-right:1px solid #29434a;display:flex;flex-direction:column;gap:7px}
+    .tool{width:46px;height:46px;border:1px solid transparent;border-radius:9px;background:transparent;color:#8da7a3;display:grid;place-items:center;cursor:pointer;font-size:20px;position:relative}
+    .tool small{position:absolute;left:55px;top:12px;z-index:4;display:none;padding:5px 8px;background:#07131a;border:1px solid #3e5a59;border-radius:5px;white-space:nowrap;font-size:11px;color:var(--text)}
+    .tool:hover small{display:block}.tool:hover{background:#17343a;color:var(--text)}.tool.active{background:#334c39;color:var(--lime);border-color:#7f9951}.tool-sep{height:1px;background:#29434a;margin:5px 4px}
+    .canvas-wrap{position:relative;min-width:0;background:#132b31;overflow:hidden}
+    .canvas-toolbar{position:absolute;left:16px;top:14px;z-index:3;display:flex;gap:6px;flex-wrap:wrap}
+    .canvas-toolbar button{border:1px solid #42605c;border-radius:7px;background:#0c2026e8;color:#b9d0c6;padding:8px 10px;font-size:11px;cursor:pointer}.canvas-toolbar button[aria-pressed=true]{background:#334b37;color:var(--lime);border-color:#8ea957}
+    .canvas-toolbar .zoom{display:inline-flex;align-items:center;gap:0;border-radius:7px;overflow:hidden;border:1px solid #42605c}.canvas-toolbar .zoom button{border:0;border-radius:0;padding-inline:10px}.canvas-toolbar .zoom span{font-size:10px;padding:0 7px;color:#8da7a3}
+    .floor{display:block;width:100%;height:100%;min-height:500px;touch-action:none;user-select:none;background-color:#15333a;background-image:linear-gradient(#2d5553 1px,transparent 1px),linear-gradient(90deg,#2d5553 1px,transparent 1px);background-size:24px 24px}
+    .floor .boundary{fill:#1c3c3e;stroke:#5f827a;stroke-width:2}.floor .row{fill:#243f43;stroke:#6b8e87;stroke-width:1.5}.floor .row-label{fill:#b7cbc1;font-size:10px;font-weight:800;letter-spacing:1.5px}.floor .road{fill:none;stroke:#78877c;stroke-width:24;stroke-linecap:round}.floor .road-center{fill:none;stroke:#c3c5a6;stroke-width:1.5;stroke-dasharray:5 8}.floor .building{fill:#475d57;stroke:#9ab8a6;stroke-width:1.5}.floor .building-label{fill:#f0ead7;font-size:10px;font-weight:800;text-anchor:middle}.floor .route{fill:none;stroke:var(--orange);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 0}.floor .route-halo{fill:none;stroke:#ff9a6840;stroke-width:15;stroke-linecap:round;stroke-linejoin:round}.floor .node{cursor:pointer}.floor .node circle{fill:#10262e;stroke:#e7c58f;stroke-width:2}.floor .node text{fill:#fff3dc;font-size:10px;font-weight:800;text-anchor:middle;dominant-baseline:middle}.floor .node.selected circle{fill:var(--lime);stroke:#07131a;stroke-width:3}.floor .node.selected text{fill:#07131a}.floor .zone{fill:#54a98c2b;stroke:#82dfc5;stroke-width:2;stroke-dasharray:6 4;cursor:pointer}.floor .zone-label{fill:#b9e9d3;font-size:10px;font-weight:700}.floor .ghost{fill:#d9ff6a18;stroke:var(--lime);stroke-width:2;stroke-dasharray:6 4;opacity:0}.floor.mode-network .ghost{opacity:1}.floor.mode-network .route{opacity:.35}.floor.mode-layout .route{opacity:.15}.floor.mode-route .route{opacity:1}
+    .canvas-caption{position:absolute;bottom:14px;left:16px;right:16px;display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:8px;background:#0b1b21d9;border:1px solid #31504f;color:#aac0b7;font-size:11px}.canvas-caption b{color:var(--lime)}
+    .inspector{background:#0b1e25;border-left:1px solid #29434a;padding:18px 16px;display:flex;flex-direction:column;gap:18px}.inspector h3{font-size:16px;margin:0}.inspector-kicker{font-size:10px;color:var(--cyan);font-weight:800;letter-spacing:.15em}.inspector-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #244049;font-size:12px}.inspector-row span:first-child{color:var(--muted)}.inspector-row span:last-child{text-align:right;color:#e2efe3;font-weight:700}.inspector-action{width:100%;padding:11px;border:1px solid #516a5e;border-radius:7px;background:#193733;color:var(--lime);font-size:12px;font-weight:800;cursor:pointer;margin-top:auto}.proto-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 18px;background:#0a1a20;border-top:1px solid #29434a;color:var(--muted);font-size:11px}.live-dot{display:inline-flex;align-items:center;gap:7px}.live-dot:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 4px #d9ff6a22}
+    .card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.card{padding:20px;border:1px solid #29464a;border-radius:12px;background:#0d2229}.card .number{color:var(--orange);font-size:12px;font-weight:800;letter-spacing:.13em}.card p{color:var(--muted);font-size:14px;margin:12px 0 0}.card strong{color:var(--lime)}
+    .influence{display:grid;grid-template-columns:1fr 1.5fr 1.5fr;gap:1px;border:1px solid #29464a;border-radius:12px;overflow:hidden;background:#29464a}.influence>div{padding:17px;background:#0e232a;font-size:14px}.influence .th{background:#173039;color:var(--cyan);font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:800}.influence .muted{color:var(--muted)}
+    .principles{display:grid;grid-template-columns:1.1fr .9fr;gap:32px;align-items:start}.principles p{color:var(--soft);font-size:17px;margin:0 0 15px}.quote{padding:22px 24px;border-left:3px solid var(--orange);background:#142d32;color:#dff1dd;font-size:20px;line-height:1.35;border-radius:0 10px 10px 0}.quote small{display:block;color:var(--muted);font-size:12px;margin-top:12px}
+    .interaction-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.interaction{display:grid;grid-template-columns:48px 1fr;gap:13px;padding:18px;border:1px solid #29464a;border-radius:12px;background:#0d2229}.interaction-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:#233f3d;color:var(--lime);font-size:21px}.interaction p{color:var(--muted);font-size:14px;margin:0}.interaction kbd{padding:2px 5px;border:1px solid #4e6663;border-bottom-width:2px;border-radius:4px;background:#13282b;color:#dcf0df;font-size:11px}
+    .phases{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.phase{padding:20px;border:1px solid #29464a;border-radius:12px;background:#0d2229;position:relative;overflow:hidden}.phase:before{content:"";display:block;width:26px;height:4px;border-radius:4px;background:var(--orange);margin-bottom:17px}.phase:nth-child(2):before{background:var(--cyan)}.phase:nth-child(3):before{background:var(--purple)}.phase h3{font-size:18px}.phase p{font-size:13px;color:var(--muted);margin:0 0 13px}.phase ul{padding:0;margin:0;list-style:none;color:#d1e2d8;font-size:13px}.phase li{display:flex;gap:8px;margin-top:8px}.phase li:before{content:"+";color:var(--lime);font-weight:900}.phase .tag{display:inline-block;margin-top:18px;color:var(--muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+    .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;border:1px solid #29464a;border-radius:12px;overflow:hidden;background:#29464a}.metric{padding:18px;background:#10272d}.metric strong{display:block;color:var(--lime);font-size:28px;letter-spacing:-.06em}.metric span{display:block;color:var(--muted);font-size:12px;line-height:1.35;margin-top:5px}
+    .recommendation{margin-top:36px;padding:24px 26px;border:1px solid #7b8e53;border-radius:12px;background:linear-gradient(110deg,#243a2d,#132d30);display:flex;gap:18px;align-items:start}.recommendation b{color:var(--lime);font-size:13px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}.recommendation p{margin:0;color:#d8ead7;font-size:16px}.footer{margin-top:80px;padding-top:20px;border-top:1px solid #213c42;color:#708b87;font-size:12px;display:flex;justify-content:space-between;gap:20px}
+    .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:50;padding:11px 15px;border:1px solid #6d8b72;border-radius:8px;background:#18352f;color:#e4f7df;box-shadow:var(--shadow);font-size:12px;opacity:0;pointer-events:none;transition:.2s ease}.toast.show{opacity:1;transform:translate(-50%,0)}
+    @media(max-width:1050px){.layout{grid-template-columns:1fr}.side{display:none}.hero{grid-template-columns:1fr;gap:28px}.hero-note{max-width:420px}.proto-body{grid-template-columns:58px minmax(0,1fr)}.inspector{grid-column:1/-1;border-left:0;border-top:1px solid #29434a;display:grid;grid-template-columns:1fr 1fr;gap:12px}.inspector-action{margin-top:0}.card-grid,.phases{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:700px){.topbar{height:auto;min-height:68px;flex-wrap:wrap;padding:13px 16px;gap:12px}.topnav{display:none}.top-cta{margin-left:auto}.layout main{padding-inline:16px}.hero{padding-top:48px}.hero p{font-size:17px}.section-head{display:block;margin-top:52px}.section-head p{margin-top:10px}.proto-head{padding:12px}.proto-hint{display:none}.proto-body{grid-template-columns:54px minmax(0,1fr)}.toolrail{padding-inline:5px}.tool{width:42px;height:42px}.floor{min-height:430px}.inspector{grid-template-columns:1fr;padding:15px}.canvas-toolbar{left:10px;right:10px;top:10px}.canvas-caption{left:10px;right:10px}.influence{grid-template-columns:1fr}.influence .th{display:none}.influence>div{padding:13px}.influence>div:not(.th):before{content:attr(data-label);display:block;color:var(--cyan);font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px}.principles,.interaction-grid{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.footer{display:block}.footer span{display:block;margin-top:8px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.toast{transition:none}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./tugger-studio.html"><span class="brand-mark">AP</span><span>AP TRACKER<small>MAP EDITOR FIELD GUIDE</small></span></a>
+    <nav class="topnav" aria-label="Page sections"><a href="#prototype">Prototype</a><a href="#principles">Principles</a><a href="#plan">Build plan</a></nav>
+    <a class="top-cta" href="#prototype">Try the prototype <span aria-hidden="true">↘</span></a>
+  </header>
+  <div class="layout">
+    <aside class="side" aria-label="Document sections">
+      <p class="side-label">ON THIS PAGE</p>
+      <a href="#prototype"><span>01</span>Live concept</a>
+      <a href="#principles"><span>02</span>North star</a>
+      <a href="#inspiration"><span>03</span>Borrow the feel</a>
+      <a href="#interactions"><span>04</span>Interaction model</a>
+      <a href="#plan"><span>05</span>Build plan</a>
+      <a href="#measures"><span>06</span>Success measures</a>
+      <div class="side-note">The editor should feel like a tool you can learn by touching it: clear affordances, fast feedback, and a safe way back from every move.</div>
+    </aside>
+    <main>
+      <section class="hero" id="top">
+        <div>
+          <div class="eyebrow">Design document · September 2026</div>
+          <h1>Make the floor feel playable.</h1>
+          <p>A map editor for AP Tracker that borrows the clarity of city builders: direct manipulation, a living network, and enough feedback to make the next move obvious.</p>
+          <div class="chips"><span class="chip">Direct manipulation</span><span class="chip">Instant feedback</span><span class="chip">Reversible by default</span></div>
+        </div>
+        <div class="hero-note"><strong>Under 200 ms</strong><span>Target response time for selection, snapping, and every visible edit.</span></div>
+      </section>
+
+      <section id="prototype">
+        <div class="section-head"><div><div class="eyebrow">01 · Live concept</div><h2>One calm surface for the whole job.</h2></div><p>Switch modes without leaving the map. The right rail always explains what is selected and what happens next.</p></div>
+        <div class="prototype" aria-label="Interactive map editor prototype">
+          <div class="proto-head"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="proto-title">TUGGER STUDIO / EAST PLANT</span><span class="proto-hint">Draft · autosaved 4 sec ago</span></div>
+          <div class="proto-body">
+            <div class="toolrail" role="toolbar" aria-label="Editor tools">
+              <button class="tool active" data-tool="select" aria-label="Select tool" aria-pressed="true">↖<small>Select · V</small></button>
+              <button class="tool" data-tool="road" aria-label="Draw aisle" aria-pressed="false">╱<small>Draw aisle · A</small></button>
+              <button class="tool" data-tool="row" aria-label="Add press row" aria-pressed="false">▤<small>Press row · R</small></button>
+              <button class="tool" data-tool="zone" aria-label="Add zone" aria-pressed="false">▧<small>Service zone · Z</small></button>
+              <div class="tool-sep"></div>
+              <button class="tool" data-tool="route" aria-label="Build route" aria-pressed="false">⌁<small>Route · L</small></button>
+              <button class="tool" data-tool="erase" aria-label="Remove" aria-pressed="false">⌫<small>Remove · X</small></button>
+            </div>
+            <div class="canvas-wrap">
+              <div class="canvas-toolbar">
+                <button data-mode="layout" aria-pressed="true">Layout</button><button data-mode="network" aria-pressed="false">Network</button><button data-mode="route" aria-pressed="false">Route preview</button>
+                <button id="grid-toggle" aria-pressed="true">Grid</button><button id="snap-toggle" aria-pressed="true">Snap 24</button>
+                <span class="zoom"><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-label">100%</span><button id="zoom-in" aria-label="Zoom in">+</button></span>
+              </div>
+              <svg id="floor" class="floor mode-layout" viewBox="0 0 760 500" role="img" aria-label="Interactive plant floor map">
+                <rect class="boundary" x="36" y="54" width="688" height="394" rx="18"></rect>
+                <path class="road" d="M86 112 H673 M86 250 H673 M86 390 H673 M188 80 V420 M380 80 V420 M572 80 V420"></path>
+                <path class="road-center" d="M86 112 H673 M86 250 H673 M86 390 H673 M188 80 V420 M380 80 V420 M572 80 V420"></path>
+                <rect class="row" x="102" y="128" width="172" height="98" rx="8"></rect><rect class="row" x="294" y="128" width="172" height="98" rx="8"></rect><rect class="row" x="486" y="128" width="172" height="98" rx="8"></rect>
+                <rect class="row" x="102" y="266" width="172" height="98" rx="8"></rect><rect class="row" x="294" y="266" width="172" height="98" rx="8"></rect><rect class="row" x="486" y="266" width="172" height="98" rx="8"></rect>
+                <text class="row-label" x="117" y="148">PRESS ROW A</text><text class="row-label" x="309" y="148">PRESS ROW B</text><text class="row-label" x="501" y="148">PRESS ROW C</text><text class="row-label" x="117" y="286">PRESS ROW D</text><text class="row-label" x="309" y="286">PRESS ROW E</text><text class="row-label" x="501" y="286">PRESS ROW F</text>
+                <rect class="building" x="112" y="171" width="44" height="34" rx="4"></rect><rect class="building" x="171" y="171" width="44" height="34" rx="4"></rect><rect class="building" x="230" y="171" width="32" height="34" rx="4"></rect>
+                <rect class="building" x="304" y="171" width="44" height="34" rx="4"></rect><rect class="building" x="363" y="171" width="44" height="34" rx="4"></rect><rect class="building" x="422" y="171" width="32" height="34" rx="4"></rect>
+                <rect class="building" x="496" y="171" width="44" height="34" rx="4"></rect><rect class="building" x="555" y="171" width="44" height="34" rx="4"></rect><rect class="building" x="614" y="171" width="32" height="34" rx="4"></rect>
+                <rect class="building" x="112" y="309" width="44" height="34" rx="4"></rect><rect class="building" x="171" y="309" width="44" height="34" rx="4"></rect><rect class="building" x="230" y="309" width="32" height="34" rx="4"></rect>
+                <rect class="building" x="304" y="309" width="44" height="34" rx="4"></rect><rect class="building" x="363" y="309" width="44" height="34" rx="4"></rect><rect class="building" x="422" y="309" width="32" height="34" rx="4"></rect>
+                <rect class="building" x="496" y="309" width="44" height="34" rx="4"></rect><rect class="building" x="555" y="309" width="44" height="34" rx="4"></rect><rect class="building" x="614" y="309" width="32" height="34" rx="4"></rect>
+                <text class="building-label" x="134" y="192">P-01</text><text class="building-label" x="193" y="192">P-02</text><text class="building-label" x="246" y="192">P-03</text><text class="building-label" x="326" y="192">P-04</text><text class="building-label" x="385" y="192">P-05</text><text class="building-label" x="438" y="192">P-06</text><text class="building-label" x="518" y="192">P-07</text><text class="building-label" x="577" y="192">P-08</text><text class="building-label" x="630" y="192">P-09</text>
+                <text class="building-label" x="134" y="330">P-10</text><text class="building-label" x="193" y="330">P-11</text><text class="building-label" x="246" y="330">P-12</text><text class="building-label" x="326" y="330">P-13</text><text class="building-label" x="385" y="330">P-14</text><text class="building-label" x="438" y="330">P-15</text><text class="building-label" x="518" y="330">P-16</text><text class="building-label" x="577" y="330">P-17</text><text class="building-label" x="630" y="330">P-18</text>
+                <path class="route-halo" d="M82 112 H188 V250 H380 V390 H572 V250 H660"></path><path class="route" d="M82 112 H188 V250 H380 V390 H572 V250 H660"></path>
+                <rect class="zone" x="54" y="72" width="82" height="48" rx="8" data-object="Receiving dock"></rect><text class="zone-label" x="65" y="98">RECEIVING</text>
+                <rect class="zone" x="612" y="383" width="94" height="43" rx="8" data-object="Supermarket 01"></rect><text class="zone-label" x="625" y="408">MARKET 01</text>
+                <g class="node" data-object="Receiving dock" tabindex="0"><circle cx="82" cy="112" r="14"></circle><text x="82" y="112">1</text></g><g class="node" data-object="Press row D" tabindex="0"><circle cx="188" cy="250" r="14"></circle><text x="188" y="250">2</text></g><g class="node selected" data-object="Press row E" tabindex="0"><circle cx="380" cy="250" r="14"></circle><text x="380" y="250">3</text></g><g class="node" data-object="Supermarket 01" tabindex="0"><circle cx="572" cy="390" r="14"></circle><text x="572" y="390">4</text></g><g class="node" data-object="Press row C" tabindex="0"><circle cx="660" cy="250" r="14"></circle><text x="660" y="250">5</text></g>
+                <path class="ghost" d="M380 250 C430 250 450 210 490 210"></path>
+              </svg>
+              <div class="canvas-caption"><span class="live-dot">Live concept</span><span id="canvas-message"><b>Press row E</b> selected · drag to move, <b>Space</b> to pan</span></div>
+            </div>
+            <aside class="inspector" aria-live="polite"><div><div class="inspector-kicker">SELECTED OBJECT</div><h3 id="inspector-name">Press row E</h3></div><div class="inspector-row"><span>Type</span><span id="inspector-type">Press row</span></div><div class="inspector-row"><span>Snap</span><span id="inspector-snap">24 × 24</span></div><div class="inspector-row"><span>Route state</span><span style="color:var(--lime)">Connected</span></div><button class="inspector-action" id="inspector-action">Edit properties ↗</button></aside>
+          </div>
+          <div class="proto-footer"><span>⌘ Z Undo · ⇧ ⌘ Z Redo · V Select · A Aisle · L Route</span><span id="mode-status">Layout mode · Snap on</span></div>
+        </div>
+      </section>
+
+      <section id="principles">
+        <div class="section-head"><div><div class="eyebrow">02 · North star</div><h2>Borrow the feeling, keep the floor real.</h2></div><p>City builders make complexity legible through a small set of dependable gestures. AP Tracker can do the same without turning plant data into a toy.</p></div>
+        <div class="principles"><div><p><strong>Design for the next action.</strong> Every tool should answer “what can I do now?” with a visible cursor, a ghost preview, or a short contextual hint.</p><p><strong>Make mistakes cheap.</strong> Keep a deep undo stack, show changes before commit, and let users escape with <kbd>Esc</kbd> instead of forcing a dialog.</p><p><strong>Keep the map alive.</strong> Use route previews, validation pulses, and subtle network states to make the operational model understandable at a glance.</p></div><div class="quote">“I should be able to place a row, connect it, and understand the consequence before I open a form.”<small>Target user voice · supervisor / route author</small></div></div>
+        <div class="card-grid" style="margin-top:22px"><article class="card"><div class="number">01 · DISCOVERABLE</div><h3>Tools explain themselves</h3><p>Tool rail labels appear on hover, keyboard shortcuts stay visible, and the canvas shows a preview before the click commits.</p></article><article class="card"><div class="number">02 · FORGIVING</div><h3>Nothing is a dead end</h3><p>Undo, redo, cancel, and restore revision are one gesture away. Destructive actions use an inline confirm, not a surprise modal.</p></article><article class="card"><div class="number">03 · LIVELY</div><h3>Feedback has a rhythm</h3><p><strong>Snap</strong> clicks into place, <strong>routes</strong> draw themselves, and <strong>errors</strong> show at the exact segment that needs attention.</p></article></div>
+      </section>
+
+      <section id="inspiration">
+        <div class="section-head"><div><div class="eyebrow">03 · Inspiration</div><h2>Borrow the right patterns.</h2></div><p>Use the best city-builder ideas as interaction patterns, then translate them into the language of presses, aisles, zones, and route legs.</p></div>
+        <div class="influence"><div class="th">Reference</div><div class="th">Useful feeling</div><div class="th">AP Tracker translation</div><div data-label="Reference"><strong>SimCity</strong></div><div data-label="Useful feeling">A city is readable through layers, not a wall of controls.</div><div data-label="AP Tracker translation" class="muted">Named overlays: layout, network, route, validation. Keep the floor quiet until a layer is needed.</div><div data-label="Reference"><strong>Cities: Skylines</strong></div><div data-label="Useful feeling">Road drawing has a visible ghost, snap points, and immediate cost / connection feedback.</div><div data-label="AP Tracker translation" class="muted">Aisles preview as a path; endpoints snap to rows and cross-aisles; unreachable legs turn red at once.</div><div data-label="Reference"><strong>Mini Metro / Mini Motorways</strong></div><div data-label="Useful feeling">A small number of gestures can create a system that feels alive.</div><div data-label="AP Tracker translation" class="muted">Click stop → click stop to author a route. The editor generates the legal path and calls out exceptions.</div><div data-label="Reference"><strong>Modern CAD tools</strong></div><div data-label="Useful feeling">Selection, constraints, command search, and undo make expert work feel fast.</div><div data-label="AP Tracker translation" class="muted">Multi-select, alignment guides, command palette, and a revision timeline make maintenance safe.</div></div>
+      </section>
+
+      <section id="interactions">
+        <div class="section-head"><div><div class="eyebrow">04 · Interaction model</div><h2>Three modes. One map.</h2></div><p>Modes change the meaning of a click, not the place where the work happens. This keeps orientation intact on tablets and wide monitors.</p></div>
+        <div class="interaction-grid"><article class="interaction"><div class="interaction-icon">⌖</div><div><h3>Layout mode</h3><p>Place and move presses, rows, supermarkets, docks, and landmarks. Objects snap to a grid and align to nearby edges.</p></div></article><article class="interaction"><div class="interaction-icon">╱</div><div><h3>Network mode</h3><p>Draw aisles and cross-aisles. Direction arrows, restricted segments, and connection handles appear only while routing is in focus.</p></div></article><article class="interaction"><div class="interaction-icon">⌁</div><div><h3>Route preview</h3><p>Click a stop to see the next legal leg. Reorder stops on the right and watch the highlighted path update in place.</p></div></article><article class="interaction"><div class="interaction-icon">⌘</div><div><h3>Fast commands</h3><p>Power users can press <kbd>V</kbd>, <kbd>A</kbd>, <kbd>L</kbd>, or <kbd>⌘ K</kbd>. New users can stay pointer-first without losing access.</p></div></article></div>
+        <div class="recommendation"><b>Recommendation</b><p>Ship direct manipulation, a deep history stack, and the three-mode shell first. They improve every map task and create a foundation for smarter validation later.</p></div>
+      </section>
+
+      <section id="plan">
+        <div class="section-head"><div><div class="eyebrow">05 · Build plan</div><h2>Make the first release feel complete.</h2></div><p>Sequence the work around the moments users repeat most: place, connect, validate, publish.</p></div>
+        <div class="phases"><article class="phase"><h3>Phase 1 · Feel fast</h3><p>Remove friction from everyday editing.</p><ul><li>Pointer + touch drag with snap preview</li><li>Multi-select and align / distribute</li><li>Deep undo / redo with revision label</li><li>Contextual tooltips and keyboard hints</li></ul><span class="tag">Foundation · 2–3 weeks</span></article><article class="phase"><h3>Phase 2 · See the network</h3><p>Make routing rules visible without clutter.</p><ul><li>Network mode with aisle endpoints</li><li>One-way and restricted segment states</li><li>Route preview with legal path generation</li><li>Inline validation at the failing segment</li></ul><span class="tag">Confidence · 3–4 weeks</span></article><article class="phase"><h3>Phase 3 · Make it joyful</h3><p>Add the polish that rewards mastery.</p><ul><li>Command palette and recent tools</li><li>Mini-map with focus and bookmarks</li><li>Map templates and duplicate revision</li><li>Guided “build your first route” tour</li></ul><span class="tag">Delight · 2–3 weeks</span></article></div>
+      </section>
+
+      <section id="measures">
+        <div class="section-head"><div><div class="eyebrow">06 · Success measures</div><h2>Measure confidence, not clicks.</h2></div><p>The editor is working when supervisors finish a map change quickly and trust what will reach the driver view.</p></div>
+        <div class="metrics"><div class="metric"><strong>&lt; 10 sec</strong><span>Median time from opening a map to selecting the right object.</span></div><div class="metric"><strong>−40%</strong><span>Fewer “where do I start?” support questions during route setup.</span></div><div class="metric"><strong>0 hidden</strong><span>Unreachable route legs after validation completes.</span></div><div class="metric"><strong>≥ 4.5/5</strong><span>Supervisor confidence that the published map matches the floor.</span></div></div>
+        <div class="footer"><span>AP Tracker · Map editor field guide</span><span>Prototype interactions are intentionally lightweight and local.</span></div>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    (() => {
+      const floor = document.querySelector('#floor');
+      const tools = [...document.querySelectorAll('.tool')];
+      const modes = [...document.querySelectorAll('[data-mode]')];
+      const nodes = [...document.querySelectorAll('.node')];
+      const message = document.querySelector('#canvas-message');
+      const name = document.querySelector('#inspector-name');
+      const type = document.querySelector('#inspector-type');
+      const modeStatus = document.querySelector('#mode-status');
+      const toast = document.querySelector('#toast');
+      const snapToggle = document.querySelector('#snap-toggle');
+      const gridToggle = document.querySelector('#grid-toggle');
+      const zoomLabel = document.querySelector('#zoom-label');
+      let activeTool = 'select'; let activeMode = 'layout'; let snap = true; let zoom = 100;
+      function showToast(text){ toast.textContent = text; toast.classList.add('show'); clearTimeout(showToast.timer); showToast.timer = setTimeout(() => toast.classList.remove('show'), 1800); }
+      function setTool(tool){ activeTool = tool; tools.forEach(btn => { const on = btn.dataset.tool === tool; btn.classList.toggle('active', on); btn.setAttribute('aria-pressed', on); }); message.innerHTML = tool === 'select' ? '<b>Press row E</b> selected · drag to move, <b>Space</b> to pan' : '<b>' + tool.charAt(0).toUpperCase() + tool.slice(1) + '</b> tool ready · click the map to place a preview'; }
+      tools.forEach(btn => btn.addEventListener('click', () => { setTool(btn.dataset.tool); showToast(btn.dataset.tool === 'select' ? 'Select mode ready' : btn.textContent.trim() + ' tool ready'); }));
+      modes.forEach(btn => btn.addEventListener('click', () => { activeMode = btn.dataset.mode; modes.forEach(m => { const on = m === btn; m.setAttribute('aria-pressed', on); }); floor.classList.remove('mode-layout','mode-network','mode-route'); floor.classList.add('mode-' + activeMode); modeStatus.textContent = (activeMode === 'layout' ? 'Layout mode' : activeMode === 'network' ? 'Network mode' : 'Route preview') + ' · Snap ' + (snap ? 'on' : 'off'); showToast((btn.textContent || 'Mode') + ' enabled'); }));
+      nodes.forEach(node => { const select = () => { nodes.forEach(n => n.classList.remove('selected')); node.classList.add('selected'); const object = node.dataset.object; name.textContent = object; type.textContent = object === 'Receiving dock' || object.includes('Supermarket') ? 'Service zone' : 'Press row'; message.innerHTML = '<b>' + object + '</b> selected · drag to move, <b>Space</b> to pan'; showToast(object + ' selected'); }; node.addEventListener('click', select); node.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(); } }); });
+      snapToggle.addEventListener('click', () => { snap = !snap; snapToggle.setAttribute('aria-pressed', snap); snapToggle.textContent = snap ? 'Snap 24' : 'Free move'; modeStatus.textContent = (activeMode === 'layout' ? 'Layout mode' : activeMode === 'network' ? 'Network mode' : 'Route preview') + ' · Snap ' + (snap ? 'on' : 'off'); showToast(snap ? 'Grid snapping on' : 'Free move on'); });
+      gridToggle.addEventListener('click', () => { const on = gridToggle.getAttribute('aria-pressed') !== 'true'; gridToggle.setAttribute('aria-pressed', on); floor.style.backgroundImage = on ? 'linear-gradient(#2d5553 1px,transparent 1px),linear-gradient(90deg,#2d5553 1px,transparent 1px)' : 'none'; showToast(on ? 'Grid shown' : 'Grid hidden'); });
+      function setZoom(next){ zoom = Math.max(75, Math.min(150, next)); zoomLabel.textContent = zoom + '%'; floor.style.transform = 'scale(' + zoom / 100 + ')'; floor.style.transformOrigin = 'center'; showToast('Zoom ' + zoom + '%'); }
+      document.querySelector('#zoom-in').addEventListener('click', () => setZoom(zoom + 10)); document.querySelector('#zoom-out').addEventListener('click', () => setZoom(zoom - 10));
+      document.querySelector('#inspector-action').addEventListener('click', () => showToast('Inspector editing is ready for the next slice'));
+      document.addEventListener('keydown', e => { if (e.target.matches('input,textarea,select')) return; const key = e.key.toLowerCase(); if(key === 'v') setTool('select'); if(key === 'a') setTool('road'); if(key === 'r') setTool('row'); if(key === 'z') setTool('zone'); if(key === 'l') setTool('route'); if(key === 'x') setTool('erase'); if(key === 'escape') { setTool('select'); showToast('Action cancelled'); } });
+    })();
+  </script>
+</body>
+</html>

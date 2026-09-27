@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
-import {blankPlan,addAisle,clone,normalizePlan,routePath,validatePlan,removeItems,simulationPoint,timeline,structureErrors,getPressPorts,findNearestAislePoint,connectPressToAisle,segmentHitsRow} from '../js/tugger/model.mjs';
+import {blankPlan,addAisle,clone,normalizePlan,routePath,validatePlan,removeItems,simulationPoint,timeline,structureErrors,getPressPorts,findNearestAislePoint,connectPressToAisle,ensurePressStop,segmentHitsRow} from '../js/tugger/model.mjs';
 import {handleTuggerRequest} from '../server/tugger-api.mjs';
 function fixture(){
   const p=blankPlan('Test factory');p.gridScale=10;
@@ -45,6 +45,24 @@ test('original bundled plan imports both routes and every repeated visit without
 test('malformed imports fail before replacing the draft',()=>{
   for(const bad of [null,{}, {...fixture(),nodes:[null]}, {...fixture(),routes:[{id:'r',stops:[null]}]}, {...fixture(),gridScale:-1}])assert.throws(()=>normalizePlan(bad));
   const bad=fixture();bad.nodes[0].x=Infinity;assert.ok(structureErrors(bad).length);
+});
+test('repair mode opens legacy aisles and keeps irreparable edges visible for cleanup',()=>{
+  const p=fixture();
+  p.segments[0].sourceNodeId='legacy-start';
+  p.segments[0].source={x:100,y:100};
+  delete p.segments[0].direction;
+  delete p.segments[0].widthMeters;
+  delete p.segments[0].speedLimitKmH;
+  const repaired=normalizePlan(p,{repairSegments:true});
+  assert.equal(repaired.segments[0].sourceNodeId,p.nodes[0].id);
+  assert.equal(repaired.segments[0].direction,'two_way');
+  assert.equal(repaired.segments[0].widthMeters,3);
+  assert.equal(repaired.segments[0].speedLimitKmH,6);
+  assert.ok(repaired.repairWarnings.length);
+  const broken=clone(fixture());broken.segments[0].sourceNodeId='missing';
+  const opened=normalizePlan(broken,{repairSegments:true});
+  assert.equal(opened.segments[0].disabled,true);
+  assert.ok(validatePlan(opened).some(problem=>problem.message.includes('needs repair')));
 });
 function database(){
   const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON; CREATE TABLE plants(plant_id TEXT PRIMARY KEY); CREATE TABLE plant_members(plant_id TEXT,uid TEXT,role TEXT,is_active INTEGER); INSERT INTO plants VALUES (\'a\'),(\'b\'); INSERT INTO plant_members VALUES (\'a\',\'admin\',\'admin\',1),(\'a\',\'driver\',\'viewer\',1),(\'a\',\'inactive\',\'admin\',0);');
@@ -148,4 +166,41 @@ test('connecting a press side node to an adjacent aisle builds the route stop an
   assert.equal(path.legs.length, 1);
   assert.ok(path.legs[0].meters > 0);
   assert.equal(validatePlan(p).length, 0);
+});
+
+test('network-only press connections do not silently mutate the active route', () => {
+  const p = blankPlan('Factory');
+  addAisle(p, { x: 400, y: 100 }, { x: 400, y: 500 });
+  const press = { id: 'press-1', name: 'Press 1', x: 280, y: 200, width: 80, height: 60, bays: [{ id: 'b1', pressCode: '6.01' }] };
+  p.pressRows.push(press);
+  const port = getPressPorts(press).find(pt => pt.side === 'right');
+  const result = connectPressToAisle(p, port, findNearestAislePoint(p, port));
+  assert.ok(result.stopNode);
+  assert.equal(result.visit, null);
+  assert.equal(p.routes[0].stops.length, 0);
+});
+
+test('press ports can be direct aisle endpoints without an extra connector workflow', () => {
+  const p = blankPlan('Factory');
+  const press = { id: 'press-1', name: 'Press 1', x: 280, y: 200, width: 80, height: 60, bays: [{ id: 'b1', pressCode: '6.01' }] };
+  p.pressRows.push(press);
+  const port = getPressPorts(press).find(pt => pt.side === 'right');
+  const stop = ensurePressStop(p, port);
+  addAisle(p, { x: 500, y: stop.y }, stop);
+  assert.ok(p.segments.some(segment => segment.sourceNodeId === stop.id || segment.targetNodeId === stop.id));
+  assert.equal(p.routes[0].stops.length, 0);
+});
+
+test('custom rectangular zones keep independent colors and allow additive overlap', () => {
+  const p = blankPlan('Zones');
+  p.nodes.push(
+    {id:'zone-a',name:'Assembly',type:'zone',x:100,y:100,width:240,height:160,color:'#7d90ff'},
+    {id:'zone-b',name:'Safety overlay',type:'zone',x:200,y:160,width:240,height:160,color:'#ef4444'}
+  );
+  const normalized = normalizePlan(p);
+  assert.equal(structureErrors(normalized).length, 0);
+  assert.equal(normalized.nodes.filter(n => n.type === 'zone').length, 2);
+  assert.equal(normalized.nodes.find(n => n.id === 'zone-a').color, '#7d90ff');
+  assert.equal(normalized.nodes.find(n => n.id === 'zone-b').color, '#ef4444');
+  assert.equal(normalized.nodes.filter(n => n.type === 'zone_anchor').length, 2);
 });

@@ -32,15 +32,16 @@ export class PlanStore {
   constructor(context,status=()=>{}) { this.context=context;this.status=status;this.key=`tugger:${context.uid}:${context.plantId}`;this.version=0;this.dirty=false;this.busy=null;this.conflict=false;this.generation=0; }
   url(resource) {return `/api/plants/${encodeURIComponent(this.context.plantId)}/tugger/${resource}`;}
   async example() {return normalizePlan(await (await fetch('./js/tugger/example-plan.json')).json());}
+  normalizeDraft(value) { return normalizePlan(value, {repairSegments:true}); }
   async loadDraft() {
     const local=readLocal(`${this.key}:draft`);
-    if(this.context.demo) {this.version=local?.version||0;this.plan=local?.plan?normalizePlan(local.plan):await this.example();this.status('Example · saved on this device');return this.plan;}
+    if(this.context.demo) {this.version=local?.version||0;this.plan=local?.plan?this.normalizeDraft(local.plan):await this.example();this.status(this.plan.repairWarnings?.length?`Example opened with ${this.plan.repairWarnings.length} repair note${this.plan.repairWarnings.length===1?'':'s'}`:'Example · saved on this device');return this.plan;}
     try {
       const remote=await request(this.url('draft'));this.version=remote.version;
-      if(local?.dirty && local.version!==remote.version) {this.conflict=true;this.version=local.version;this.plan=normalizePlan(local.plan);this.status('Save conflict · export changes, then reload');}
-      else if(local?.dirty) {this.plan=normalizePlan(local.plan);this.dirty=true;this.status('Recovered local changes · Save to sync');}
-      else {this.plan=remote.plan?normalizePlan(remote.plan):blankPlan(this.context.plantName);this.status(remote.version?'Draft synced':'New plant map');}
-    }catch(e) {if(!local?.plan || e.status===401 || e.status===403) throw e;this.plan=normalizePlan(local.plan);this.version=local.version;this.dirty=local.dirty;this.status('Local draft · '+e.message);}
+      if(local?.dirty && local.version!==remote.version) {this.conflict=true;this.version=local.version;this.plan=this.normalizeDraft(local.plan);this.status(this.plan.repairWarnings?.length?'Save conflict · repair notes available':'Save conflict · export changes, then reload');}
+      else if(local?.dirty) {this.plan=this.normalizeDraft(local.plan);this.dirty=true;this.status(this.plan.repairWarnings?.length?'Recovered local changes · repair notes available':'Recovered local changes · Save to sync');}
+      else {this.plan=remote.plan?this.normalizeDraft(remote.plan):blankPlan(this.context.plantName);this.status(this.plan.repairWarnings?.length?`Draft opened with ${this.plan.repairWarnings.length} repair note${this.plan.repairWarnings.length===1?'':'s'}`:(remote.version?'Draft synced':'New plant map'));}
+    }catch(e) {if(!local?.plan || e.status===401 || e.status===403) throw e;this.plan=this.normalizeDraft(local.plan);this.version=local.version;this.dirty=local.dirty;this.status(this.plan.repairWarnings?.length?'Local draft · repair notes available':'Local draft · '+e.message);}
     return this.plan;
   }
   changed(plan) {
@@ -77,7 +78,7 @@ export class PlanStore {
   }
   async discardLocal() {
     clearTimeout(this.timer);if(this.busy)await this.busy.catch(()=>{});
-    const remote=await request(this.url('draft'));this.version=remote.version;this.plan=remote.plan?normalizePlan(remote.plan):blankPlan(this.context.plantName);this.dirty=false;this.conflict=false;
+    const remote=await request(this.url('draft'));this.version=remote.version;this.plan=remote.plan?this.normalizeDraft(remote.plan):blankPlan(this.context.plantName);this.dirty=false;this.conflict=false;
     writeLocal(`${this.key}:draft`,{version:this.version,plan:this.plan,dirty:false});return this.plan;
   }
   driverState() {

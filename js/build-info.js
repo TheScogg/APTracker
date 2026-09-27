@@ -5,7 +5,7 @@ window.__APP_BUILD_INFO__ = {
   "shortCommit": "1659024",
   "branch": "main",
   "commitDate": "2026-08-15T13:38:42-04:00",
-  "builtAt": "2026-09-22T00:28:44.637Z",
+  "builtAt": "2026-09-27T01:16:44.884Z",
   "dirty": true
 };
 window.__APP_VERSION__ = "1659024";

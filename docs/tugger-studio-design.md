@@ -272,7 +272,7 @@ Map objects:
 
 ```js
 {
-  type: "press|supermarket|dock|basket|landmark",
+  type: "press|zone|supermarket|dock|shelf|basket|landmark",
   label: "4-11/12",
   row: "4",
   x: 0.42,
@@ -283,6 +283,8 @@ Map objects:
   metadata: { machineId: "..." }
 }
 ```
+
+Zones are independent rectangular overlays with editable names and colors. Their translucent fills can overlap so each operational area remains visible. Shelves are rectangular child objects inside custom, dock, or supermarket zones. They are map fixtures rather than route stops and retain `parentZoneId` so moving or removing a zone keeps its contents together.
 
 Network segments:
 
