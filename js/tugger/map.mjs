@@ -1,5 +1,12 @@
 import {nodeFor,routePath,distance,getPressPorts,isZoneType} from './model.mjs';
 export const esc = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Keep aisle geometry readable at the editor's overview scale. The stored width
+// remains the physical value used for validation and cycle-time calculations;
+// this is only the visual stroke used on the map.
+export const aisleVisualWidth = (widthMeters, gridScale) => {
+  const physicalWidth = Number(widthMeters) * Number(gridScale);
+  return Math.max(18, Math.min(36, physicalWidth * 0.4));
+};
 const zonePoints = n => Array.isArray(n.points)&&n.points.length>=3?n.points:[{x:0,y:0},{x:n.width,y:0},{x:n.width,y:n.height},{x:0,y:n.height}];
 const polygonCenter = points => ({x:points.reduce((sum,p)=>sum+p.x,0)/points.length,y:points.reduce((sum,p)=>sum+p.y,0)/points.length});
 export class FloorMap {
@@ -71,7 +78,7 @@ export class FloorMap {
       const a=nodeFor(plan,s.sourceNodeId),b=nodeFor(plan,s.targetNodeId);if(!a||!b)return '';
       const connector=(a.type==='press_stop'&&b.type==='aisle_junction')||(a.type==='aisle_junction'&&b.type==='press_stop');
       const cls=`aisle ${connector?'aisle-connector':''} ${s.closed?'closed':''} ${s.disabled?'disabled':''} ${selectedSet.has(s.id)?'selected':''} ${overlay==='validation'&&problems.has(s.id)?'invalid':''}`;
-      const roadWidth=driver?(window.matchMedia?.('(max-width:760px)').matches?14:18):Math.max(1,s.widthMeters*plan.gridScale);
+      const roadWidth=driver?(window.matchMedia?.('(max-width:760px)').matches?14:18):connector?11:aisleVisualWidth(s.widthMeters,plan.gridScale);
       const angle=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI+(s.direction==='one_way_reverse'?180:0);
       return `<g ${attrs(s.id)} aria-label="${esc(s.name)}, ${s.disabled?'needs repair':s.closed?'closed':esc(s.direction.replaceAll('_',' '))}"><path class="${cls}" ${driver?'':`style="stroke-width:${roadWidth}"`} d="M${a.x} ${a.y}L${b.x} ${b.y}"/><path class="aisle-center" d="M${a.x} ${a.y}L${b.x} ${b.y}"/>${overlay==='directions'||(networkEditing&&s.direction!=='two_way')||s.closed||s.disabled?`<text class="direction-label" x="${(a.x+b.x)/2}" y="${(a.y+b.y)/2}" transform="rotate(${angle} ${(a.x+b.x)/2} ${(a.y+b.y)/2})">${s.disabled?'!':s.closed?'×':s.direction==='two_way'?'↔':'➜'}</text>`:''}</g>`;
     }).join('');
