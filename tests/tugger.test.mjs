@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
-import {blankPlan,addAisle,clone,normalizePlan,routePath,validatePlan,removeItems,simulationPoint,timeline,structureErrors,getPressPorts,findNearestAislePoint,connectPressToAisle,ensurePressStop,segmentHitsRow} from '../js/tugger/model.mjs';
+import {blankPlan,addAisle,clone,normalizePlan,routePath,validatePlan,removeItems,simulationPoint,timeline,structureErrors,getPressPorts,findNearestAislePoint,pressConnectorPath,connectPressToAisle,repairPressConnector,repairPressConnectors,ensurePressStop,segmentHitsRow,splitAtNodes} from '../js/tugger/model.mjs';
 import {handleTuggerRequest} from '../server/tugger-api.mjs';
 function fixture(){
   const p=blankPlan('Test factory');p.gridScale=10;
@@ -97,6 +97,17 @@ test('invalid draft can be saved for repair but cannot publish',async()=>{
   assert.equal((await call(db,'admin','draft','PUT',{version:0,plan:p})).status,200);assert.equal((await call(db,'admin','publish','POST',{version:1})).status,422);
   assert.equal((await call(db,'driver','published')).body.published,null);db.sql.close();
 });
+test('server publication rejects legacy diagonal press connectors with a repairable blocker',async()=>{
+  const db=database(),p=blankPlan('Diagonal');
+  p.nodes.push({id:'press-stop',name:'4-6 · West',type:'press_stop',x:100,y:100},{id:'junction',name:'Aisle junction',type:'aisle_junction',x:160,y:140});
+  p.segments.push({id:'legacy-connector',name:'4-6 access',sourceNodeId:'press-stop',targetNodeId:'junction',direction:'two_way',widthMeters:3,speedLimitKmH:6});
+  p.routes[0].stops=[{id:'a',nodeId:'press-stop',stopSequence:1,dwellTimeSeconds:0,instructions:'Start',operation:'Pickup'},{id:'b',nodeId:'junction',stopSequence:2,dwellTimeSeconds:0,instructions:'Finish',operation:'Drop off'}];
+  assert.equal((await call(db,'admin','draft','PUT',{version:0,plan:p})).status,200);
+  const response=await call(db,'admin','publish','POST',{version:1});
+  assert.equal(response.status,422);
+  assert.ok(response.body.problems.some(problem=>problem.code==='press_connector_diagonal'));
+  db.sql.close();
+});
 test('run events deduplicate retries and verify revision/route/stop ownership',async()=>{
   const db=database(),p=fixture();await call(db,'admin','draft','PUT',{version:0,plan:p});await call(db,'admin','publish','POST',{version:1});
   const event={id:'event-1',runId:'run-1',revision:1,routeId:p.routes[0].id,stopId:p.routes[0].stops[0].id,type:'complete',note:''};
@@ -178,6 +189,146 @@ test('network-only press connections do not silently mutate the active route', (
   assert.ok(result.stopNode);
   assert.equal(result.visit, null);
   assert.equal(p.routes[0].stops.length, 0);
+});
+
+test('press-to-aisle connectors stay orthogonal and do not borrow a nearby row junction', () => {
+  const p = blankPlan('Factory');
+  p.gridScale = 10;
+  addAisle(p, { x: 400, y: 100 }, { x: 400, y: 280 });
+  addAisle(p, { x: 400, y: 280 }, { x: 400, y: 500 });
+
+  const press = { id: 'press-4-6', name: 'Press 4-6', x: 280, y: 240, width: 80, height: 60, bays: [{ id: 'b1', pressCode: '4-6' }] };
+  p.pressRows.push(press);
+  const port = getPressPorts(press).find(pt => pt.side === 'right');
+  const nearest = findNearestAislePoint(p, port);
+  assert.equal(nearest.node?.y, 280); // Simulates the nearby 3-7 junction.
+
+  const result = connectPressToAisle(p, port, nearest);
+  assert.equal(result.junction.y, port.y);
+  assert.notEqual(result.junction.id, nearest.node.id);
+
+  const connectors = p.segments.filter(segment => segment.kind === 'press_connector');
+  assert.equal(connectors.length, 1);
+  assert.ok(connectors.every(segment => {
+    const from = p.nodes.find(node => node.id === segment.sourceNodeId);
+    const to = p.nodes.find(node => node.id === segment.targetNodeId);
+    return Math.abs(from.x - to.x) < 0.1 || Math.abs(from.y - to.y) < 0.1;
+  }));
+});
+
+test('press connector previews reject footprint crossings and keep every bend orthogonal', () => {
+  const p = blankPlan('Factory');
+  addAisle(p, { x: 500, y: 100 }, { x: 500, y: 500 });
+  const press = { id: 'press-bend', name: 'Press bend', x: 280, y: 220, width: 80, height: 60, bays: [{ id: 'b1', pressCode: 'B-1' }] };
+  p.pressRows.push(press);
+  const right = getPressPorts(press).find(port => port.side === 'right');
+  const left = getPressPorts(press).find(port => port.side === 'left');
+  const target = findNearestAislePoint(p, right);
+  const preview = pressConnectorPath(p, right, target);
+  assert.equal(preview.valid, true);
+  assert.ok(preview.points.length <= 3);
+  assert.ok(preview.points.slice(1).every((point, index) => Math.abs(preview.points[index].x - point.x) < 0.1 || Math.abs(preview.points[index].y - point.y) < 0.1));
+  assert.throws(() => connectPressToAisle(p, left, target), /press footprint/);
+});
+
+test('ambiguous press targets ignore existing service spurs and prefer the travel aisle', () => {
+  const p = blankPlan('Factory');
+  addAisle(p, { x: 500, y: 100 }, { x: 500, y: 500 });
+  const press = { id: 'press-target', name: 'Press target', x: 280, y: 200, width: 80, height: 60, bays: [{ id: 'b1', pressCode: 'T-1' }] };
+  p.pressRows.push(press);
+  const port = getPressPorts(press).find(item => item.side === 'right');
+  connectPressToAisle(p, port, findNearestAislePoint(p, port));
+  const pointer = { x: 440, y: port.y };
+  const nearest = findNearestAislePoint(p, pointer, 200, false, { excludeServiceSpurs: true });
+  assert.ok(nearest);
+  assert.equal(nearest.segment.kind, undefined);
+  assert.equal(nearest.x, 500);
+  assert.equal(nearest.y, port.y);
+});
+
+test('repair all rebuilds multiple legacy diagonal connectors and leaves no diagonal service spurs', () => {
+  const p = blankPlan('Factory');
+  addAisle(p, { x: 500, y: 100 }, { x: 500, y: 500 });
+  const rows = [
+    { id: 'legacy-row-a', name: 'Legacy A', x: 280, y: 180, width: 80, height: 60, bays: [{ id: 'a', pressCode: 'A-1' }] },
+    { id: 'legacy-row-b', name: 'Legacy B', x: 280, y: 360, width: 80, height: 60, bays: [{ id: 'b', pressCode: 'B-1' }] }
+  ];
+  p.pressRows.push(...rows);
+  rows.forEach((row, index) => {
+    const port = getPressPorts(row).find(item => item.side === 'right');
+    const stop = ensurePressStop(p, port), junction = { id: `legacy-junction-${index}`, name: 'Legacy junction', type: 'aisle_junction', x: 500, y: port.y + 40 };
+    p.nodes.push(junction);
+    p.segments.push({ id: `legacy-${index}`, name: `${port.pressCode} access`, sourceNodeId: stop.id, targetNodeId: junction.id, direction: 'two_way', widthMeters: 3, speedLimitKmH: 6 });
+  });
+  // Give each legacy junction a real adjacent aisle edge.
+  splitAtNodes(p);
+  const aisleNodes = p.nodes.filter(node => node.x === 500 && node.type === 'aisle_junction');
+  const vertical = p.segments.find(segment => {
+    const from = p.nodes.find(node => node.id === segment.sourceNodeId), to = p.nodes.find(node => node.id === segment.targetNodeId);
+    return from?.x === 500 && to?.x === 500;
+  });
+  assert.ok(aisleNodes.length >= 2 && vertical);
+  const result = repairPressConnectors(p);
+  assert.equal(result.repaired.length, 2);
+  assert.equal(result.skipped.length, 0);
+  assert.equal(validatePlan(p).some(problem => problem.code === 'press_connector_diagonal'), false);
+  assert.ok(p.segments.filter(segment => segment.kind === 'press_connector').every(segment => {
+    const from = p.nodes.find(node => node.id === segment.sourceNodeId), to = p.nodes.find(node => node.id === segment.targetNodeId);
+    return Math.abs(from.x - to.x) < 0.1 || Math.abs(from.y - to.y) < 0.1;
+  }));
+});
+
+test('repairing one leg of a legacy connector rebuilds the complete bent chain', () => {
+  const p = blankPlan('Factory');
+  addAisle(p, { x: 500, y: 100 }, { x: 500, y: 500 });
+  const press = { id: 'legacy-bend-row', name: 'Legacy bend', x: 280, y: 220, width: 80, height: 60, bays: [{ id: 'b1', pressCode: 'LB-1' }] };
+  p.pressRows.push(press);
+  const port = getPressPorts(press).find(item => item.side === 'right'), stop = ensurePressStop(p, port);
+  const elbow = { id: 'legacy-elbow', name: 'Legacy elbow', type: 'aisle_junction', x: 430, y: 290 }, anchor = { id: 'legacy-anchor', name: 'Legacy anchor', type: 'aisle_junction', x: 500, y: 290 };
+  p.nodes.push(elbow, anchor);splitAtNodes(p);
+  p.segments.push(
+    { id: 'legacy-bend-diagonal', name: 'LB-1 access', kind: 'press_connector', sourceNodeId: stop.id, targetNodeId: elbow.id, direction: 'two_way', widthMeters: 3, speedLimitKmH: 6 },
+    { id: 'legacy-bend-horizontal', name: 'LB-1 access', kind: 'press_connector', sourceNodeId: elbow.id, targetNodeId: anchor.id, direction: 'two_way', widthMeters: 3, speedLimitKmH: 6 }
+  );
+  const result = repairPressConnector(p, 'legacy-bend-diagonal');
+  assert.ok(result?.junction);
+  assert.equal(p.segments.some(segment => segment.id === 'legacy-bend-diagonal' || segment.id === 'legacy-bend-horizontal'), false);
+  assert.equal(validatePlan(p).some(problem => problem.code === 'press_connector_diagonal'), false);
+  assert.ok(p.segments.filter(segment => segment.kind === 'press_connector').every(segment => {
+    const from = p.nodes.find(node => node.id === segment.sourceNodeId), to = p.nodes.find(node => node.id === segment.targetNodeId);
+    return Math.abs(from.x - to.x) < 0.1 || Math.abs(from.y - to.y) < 0.1;
+  }));
+});
+
+test('validation flags legacy diagonal press connectors for repair', () => {
+  const p = blankPlan('Factory');
+  p.nodes.push(
+    { id: 'press-stop', name: '4-6 · West', type: 'press_stop', x: 100, y: 100 },
+    { id: 'junction', name: 'Aisle junction', type: 'aisle_junction', x: 160, y: 140 }
+  );
+  p.segments.push({ id: 'legacy-connector', name: '4-6 access', sourceNodeId: 'press-stop', targetNodeId: 'junction', direction: 'two_way', widthMeters: 3, speedLimitKmH: 6 });
+
+  assert.ok(validatePlan(p).some(problem => problem.id === 'legacy-connector' && problem.message.includes('right-angle')));
+});
+
+test('selected legacy diagonal press connectors can be repaired in place', () => {
+  const p = blankPlan('Factory');
+  p.gridScale = 10;
+  addAisle(p, { x: 400, y: 100 }, { x: 400, y: 280 });
+  addAisle(p, { x: 400, y: 280 }, { x: 400, y: 500 });
+  const press = { id: 'press-4-6', name: 'Press 4-6', x: 280, y: 240, width: 80, height: 60, bays: [{ id: 'b1', pressCode: '4-6' }] };
+  p.pressRows.push(press);
+  const port = getPressPorts(press).find(item => item.side === 'right');
+  const stop = ensurePressStop(p, port);
+  const junction = p.nodes.find(node => node.type === 'aisle_junction' && node.y === 280);
+  const legacy = { id: 'legacy-connector', name: '4-6 access', sourceNodeId: stop.id, targetNodeId: junction.id, direction: 'two_way', widthMeters: 3, speedLimitKmH: 6 };
+  p.segments.push(legacy);
+
+  const result = repairPressConnector(p, legacy.id);
+  assert.equal(result.junction.y, port.y);
+  assert.equal(p.segments.some(segment => segment.id === legacy.id), false);
+  assert.ok(p.segments.some(segment => segment.kind === 'press_connector'));
+  assert.equal(validatePlan(p).some(problem => problem.id === legacy.id), false);
 });
 
 test('press ports can be direct aisle endpoints without an extra connector workflow', () => {

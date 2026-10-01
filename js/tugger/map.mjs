@@ -76,8 +76,8 @@ export class FloorMap {
     const attrs=id=>`data-id="${esc(id)}" ${!driver || route?.stops.some(s=>s.nodeId===id)?'tabindex="0" role="button"':''}`;
     const lines=plan.segments.map(s=>{
       const a=nodeFor(plan,s.sourceNodeId),b=nodeFor(plan,s.targetNodeId);if(!a||!b)return '';
-      const connector=(a.type==='press_stop'&&b.type==='aisle_junction')||(a.type==='aisle_junction'&&b.type==='press_stop');
-      const cls=`aisle ${connector?'aisle-connector':''} ${s.closed?'closed':''} ${s.disabled?'disabled':''} ${selectedSet.has(s.id)?'selected':''} ${overlay==='validation'&&problems.has(s.id)?'invalid':''}`;
+      const connector=s.kind==='press_connector'||(a.type==='press_stop'&&b.type==='aisle_junction')||(a.type==='aisle_junction'&&b.type==='press_stop');
+      const cls=`aisle ${connector?'aisle-connector service-spur':''} ${s.closed?'closed':''} ${s.disabled?'disabled':''} ${selectedSet.has(s.id)?'selected':''} ${overlay==='validation'&&problems.has(s.id)?'invalid':''}`;
       const roadWidth=driver?(window.matchMedia?.('(max-width:760px)').matches?14:18):connector?11:aisleVisualWidth(s.widthMeters,plan.gridScale);
       const angle=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI+(s.direction==='one_way_reverse'?180:0);
       return `<g ${attrs(s.id)} aria-label="${esc(s.name)}, ${s.disabled?'needs repair':s.closed?'closed':esc(s.direction.replaceAll('_',' '))}"><path class="${cls}" ${driver?'':`style="stroke-width:${roadWidth}"`} d="M${a.x} ${a.y}L${b.x} ${b.y}"/><path class="aisle-center" d="M${a.x} ${a.y}L${b.x} ${b.y}"/>${overlay==='directions'||(networkEditing&&s.direction!=='two_way')||s.closed||s.disabled?`<text class="direction-label" x="${(a.x+b.x)/2}" y="${(a.y+b.y)/2}" transform="rotate(${angle} ${(a.x+b.x)/2} ${(a.y+b.y)/2})">${s.disabled?'!':s.closed?'×':s.direction==='two_way'?'↔':'➜'}</text>`:''}</g>`;
@@ -112,8 +112,9 @@ export class FloorMap {
       if(!leg.points.length)return '';
       const muted=currentStop && leg.to!==currentStop?' muted-leg':'';
       const edges=leg.points.slice(1).map((point,j)=>{
-        const from=leg.points[j],connector=(from.type==='press_stop'&&point.type==='aisle_junction')||(from.type==='aisle_junction'&&point.type==='press_stop');
-        const cls=`${connector?' route-connector':''}${muted}`;
+        const segment=plan.segments.find(item=>item.id===leg.segmentIds?.[j]);
+        const from=leg.points[j],connector=segment?.kind==='press_connector'||(from.type==='press_stop'&&point.type==='aisle_junction')||(from.type==='aisle_junction'&&point.type==='press_stop');
+        const cls=`${connector?' route-connector route-service-spur':''}${muted}`;
         const arrow=j===leg.points.length-2?' marker-end="url(#route-arrow)"':'';
         return `<line class="route-shadow${cls}" x1="${from.x}" y1="${from.y}" x2="${point.x}" y2="${point.y}"/><line class="route-line${cls}" style="stroke:${esc(color)}" x1="${from.x}" y1="${from.y}" x2="${point.x}" y2="${point.y}"${arrow}/>`;
       }).join('');

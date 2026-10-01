@@ -226,10 +226,10 @@ export function getPressPorts(row) {
   });
   return ports;
 }
-export function findNearestAislePoint(plan, point, maxDistance = 200, grid = true) {
+export function findNearestAislePoint(plan, point, maxDistance = 200, grid = true, options = {}) {
   let best = null, bestDist = maxDistance;
   for (const s of plan.segments) {
-    if (s.closed || s.disabled) continue;
+    if (s.closed || s.disabled || options.excludeServiceSpurs && isPressConnectorSegment(plan, s)) continue;
     const a = nodeFor(plan, s.sourceNodeId), b = nodeFor(plan, s.targetNodeId);
     if (!a || !b) continue;
     const proj = projectPoint(point, a, b);
@@ -246,6 +246,76 @@ export function findNearestAislePoint(plan, point, maxDistance = 200, grid = tru
   }
   return best;
 }
+
+function segmentAxis(plan, segment) {
+  const a = nodeFor(plan, segment?.sourceNodeId), b = nodeFor(plan, segment?.targetNodeId);
+  if (!a || !b) return null;
+  return Math.abs(b.x - a.x) >= Math.abs(b.y - a.y) ? 'horizontal' : 'vertical';
+}
+
+function simplifyPath(points) {
+  return points.filter((point, index, list) => index === 0 || distance(point, list[index - 1]) > 0.1);
+}
+
+function pathLength(points) {
+  return points.slice(1).reduce((sum, point, index) => sum + distance(points[index], point), 0);
+}
+
+function isDiagonalSegment(plan, segment) {
+  const from = nodeFor(plan, segment?.sourceNodeId), to = nodeFor(plan, segment?.targetNodeId);
+  return !!from && !!to && Math.abs(from.x - to.x) > 0.1 && Math.abs(from.y - to.y) > 0.1;
+}
+
+export function isPressConnectorSegment(plan, segment) {
+  const from = nodeFor(plan, segment?.sourceNodeId), to = nodeFor(plan, segment?.targetNodeId);
+  return segment?.kind === 'press_connector' || from?.type === 'press_stop' && to?.type === 'aisle_junction' || from?.type === 'aisle_junction' && to?.type === 'press_stop';
+}
+
+/**
+ * Build a press-to-aisle connection as orthogonal geometry. A port should
+ * attach to the aisle at the port's own row/column whenever the aisle runs in
+ * the expected direction. Existing junctions are reused only when they are
+ * exactly at the computed attachment point; a nearby junction from another
+ * press must not pull the connector diagonally toward it.
+ */
+export function pressConnectorPath(plan, port, targetPoint) {
+  if (!port || !targetPoint) return null;
+  let segment = targetPoint.segment;
+  if (!segment || !nodeFor(plan, segment.sourceNodeId) || !nodeFor(plan, segment.targetNodeId)) {
+    segment = findNearestAislePoint(plan, targetPoint, 12, false)?.segment || null;
+  }
+  const a = segment && nodeFor(plan, segment.sourceNodeId), b = segment && nodeFor(plan, segment.targetNodeId);
+  const projected = a && b ? projectPoint(targetPoint, a, b) : { x: targetPoint.x, y: targetPoint.y };
+  if (a && b && Math.abs(a.x - b.x) > 0.1 && Math.abs(a.y - b.y) > 0.1) return { valid: false, reason: 'aisle', points: [port, projected], target: projected, segment };
+  const axis = segmentAxis(plan, segment);
+  const side = String(port.side || '').toLowerCase();
+  const sideAxis = side === 'left' || side === 'right' ? 'horizontal' : side === 'top' || side === 'bottom' ? 'vertical' : null;
+  let attach = { x: projected.x, y: projected.y };
+
+  if (axis === 'vertical' && sideAxis === 'horizontal') {
+    const minY = Math.min(a.y, b.y), maxY = Math.max(a.y, b.y);
+    attach = { x: projected.x, y: Math.max(minY, Math.min(maxY, port.y)) };
+  } else if (axis === 'horizontal' && sideAxis === 'vertical') {
+    const minX = Math.min(a.x, b.x), maxX = Math.max(a.x, b.x);
+    attach = { x: Math.max(minX, Math.min(maxX, port.x)), y: projected.y };
+  }
+
+  const direct = simplifyPath([port, attach]);
+  const directIsOrthogonal = direct.length < 2 || Math.abs(port.x - attach.x) < 0.1 || Math.abs(port.y - attach.y) < 0.1;
+  const candidates = directIsOrthogonal ? [direct] : [];
+  if (!directIsOrthogonal) {
+    const horizontalFirst = simplifyPath([port, { x: attach.x, y: port.y }, attach]);
+    const verticalFirst = simplifyPath([port, { x: port.x, y: attach.y }, attach]);
+    candidates.push(sideAxis === 'vertical' ? verticalFirst : horizontalFirst, sideAxis === 'vertical' ? horizontalFirst : verticalFirst);
+  }
+  const valid = candidates
+    .filter(points => points.every(point => point.x >= 0 && point.y >= 0 && point.x <= plan.gridWidth && point.y <= plan.gridHeight))
+    .filter(points => points.slice(1).every((point, index) => !plan.pressRows.some(row => segmentHitsRow(points[index], point, row))));
+  if (!valid.length) return { valid: false, reason: 'row', points: direct, target: attach, segment };
+  valid.sort((left, right) => pathLength(left) - pathLength(right));
+  return { valid: true, points: valid[0], target: attach, segment };
+}
+
 export function ensurePressStop(plan, port) {
   if (!port) return null;
   let stopNode = plan.nodes.find(n => n.type === 'press_stop' && ((n.pressId && n.pressId === port.pressId && n.side === port.side && (!port.bayId || n.bayId === port.bayId)) || distance(n, port) < 10));
@@ -267,9 +337,12 @@ export function ensurePressStop(plan, port) {
 export function connectPressToAisle(plan, port, targetPoint, routeId = null) {
   if (!port || !targetPoint) return null;
   if (port.x < 0 || port.y < 0 || port.x > plan.gridWidth || port.y > plan.gridHeight) throw new Error('This press access point is outside the floor. Move the row inward before connecting it.');
-  let junction = plan.nodes.find(n => distance(n, targetPoint) < 8);
+  const connector = pressConnectorPath(plan, port, targetPoint);
+  if (!connector?.valid) throw new Error(connector?.reason === 'row' ? 'Cannot connect through a press footprint. Drag to the aisle on this side of the press.' : connector?.reason === 'aisle' ? 'Choose an orthogonal aisle segment to connect this press.' : 'Choose an aisle segment to connect this press.');
+  const attachment = connector.target;
+  let junction = plan.nodes.find(n => n.type === 'aisle_junction' && distance(n, attachment) < 0.1);
   if (!junction) {
-    junction = { id: uid('junction'), name: 'Aisle junction', type: 'aisle_junction', x: snap(targetPoint.x), y: snap(targetPoint.y) };
+    junction = { id: uid('junction'), name: 'Aisle junction', type: 'aisle_junction', x: attachment.x, y: attachment.y };
     plan.nodes.push(junction);
     splitAtNodes(plan);
   }
@@ -278,7 +351,15 @@ export function connectPressToAisle(plan, port, targetPoint, routeId = null) {
     // Remove existing segments connected to this stop node to prevent orphans
     plan.segments = plan.segments.filter(s => s.sourceNodeId !== stopNode.id && s.targetNodeId !== stopNode.id);
   }
-  addAisle(plan, stopNode, junction, { name: `${port.pressCode || 'Press'} access`, speedLimitKmH: 6, widthMeters: 3 });
+  const path = [stopNode, ...connector.points.slice(1, -1).map(point => {
+    const existing = plan.nodes.find(n => n.type === 'aisle_junction' && distance(n, point) < 0.1);
+    if (existing) return existing;
+    const node = { id: uid('junction'), name: 'Aisle junction', type: 'aisle_junction', x: point.x, y: point.y };
+    plan.nodes.push(node);
+    return node;
+  }), junction];
+  const connectorSettings = { name: `${port.pressCode || 'Press'} access`, speedLimitKmH: 6, widthMeters: 3, kind: 'press_connector' };
+  path.slice(1).forEach((node, index) => addAisle(plan, path[index], node, connectorSettings));
   let visit = null;
   if (routeId) {
     const r = plan.routes.find(x => x.id === routeId) || plan.routes[0];
@@ -298,6 +379,74 @@ export function connectPressToAisle(plan, port, targetPoint, routeId = null) {
     }
   }
   return { stopNode, junction, visit };
+}
+
+export function repairPressConnector(plan, segmentId) {
+  const segment = plan.segments.find(item => item.id === segmentId);
+  if (!segment || !isPressConnectorSegment(plan, segment) || !isDiagonalSegment(plan, segment)) return null;
+
+  // A connector can be an L-shaped chain after it has been created. Repair the
+  // whole chain from the press stop to the travel aisle, rather than trying to
+  // repair just the diagonal leg that happened to be selected.
+  const component = [];
+  const pending = [segment.id], seen = new Set();
+  while (pending.length) {
+    const id = pending.pop();
+    if (seen.has(id)) continue;
+    const current = plan.segments.find(item => item.id === id);
+    if (!current || !isPressConnectorSegment(plan, current)) continue;
+    seen.add(id);component.push(current);
+    const endpoints = [current.sourceNodeId, current.targetNodeId];
+    plan.segments.forEach(item => {
+      if (!seen.has(item.id) && isPressConnectorSegment(plan, item) && endpoints.some(endpoint => endpoint && (item.sourceNodeId === endpoint || item.targetNodeId === endpoint))) pending.push(item.id);
+    });
+  }
+  const componentIds = new Set(component.map(item => item.id));
+  const componentNodeIds = new Set(component.flatMap(item => [item.sourceNodeId, item.targetNodeId]));
+  const stop = [...componentNodeIds].map(id => nodeFor(plan, id)).find(node => node?.type === 'press_stop');
+  if (!stop) throw new Error('This connector has no press stop to repair.');
+  const junctionNodes = [...componentNodeIds].map(id => nodeFor(plan, id)).filter(node => node?.type === 'aisle_junction');
+  const junctionCandidates = junctionNodes.flatMap(junction => plan.segments
+    .filter(item => !componentIds.has(item.id) && !item.disabled && !isPressConnectorSegment(plan, item) && (item.sourceNodeId === junction.id || item.targetNodeId === junction.id))
+    .map(item => ({ junction, segment: item })));
+  const junctionCandidate = junctionCandidates.sort((left, right) => {
+    const leftFrom = nodeFor(plan, left.segment.sourceNodeId), leftTo = nodeFor(plan, left.segment.targetNodeId);
+    const rightFrom = nodeFor(plan, right.segment.sourceNodeId), rightTo = nodeFor(plan, right.segment.targetNodeId);
+    return distance(stop, projectPoint(stop, leftFrom, leftTo)) - distance(stop, projectPoint(stop, rightFrom, rightTo));
+  })[0];
+  const junction = junctionCandidate?.junction;
+  const row = stop && plan.pressRows.find(item => item.id === stop.pressId);
+  const port = row && getPressPorts(row).find(item => item.side === stop.side && (!stop.bayId || item.bayId === stop.bayId));
+  const adjacent = junctionCandidate?.segment;
+  if (!stop || !junction || !port || !adjacent) throw new Error('This connector has no adjacent aisle to repair against.');
+  const before = clone(plan);
+  try {
+    plan.segments = plan.segments.filter(item => !componentIds.has(item.id));
+    const routeNodeIds = new Set(plan.routes.flatMap(route => route.stops.map(stop => stop.nodeId)));
+    plan.nodes = plan.nodes.filter(node => {
+      if (!componentNodeIds.has(node.id) || node.id === stop.id || node.id === junction.id || routeNodeIds.has(node.id)) return true;
+      return plan.segments.some(item => item.sourceNodeId === node.id || item.targetNodeId === node.id);
+    });
+    return connectPressToAisle(plan, port, { x: junction.x, y: junction.y, segment: adjacent });
+  } catch (error) {
+    Object.assign(plan, before);
+    throw error;
+  }
+}
+
+/** Repair every safe legacy diagonal press connector in one undoable batch. */
+export function repairPressConnectors(plan) {
+  const candidates = plan.segments.filter(segment => isPressConnectorSegment(plan, segment) && isDiagonalSegment(plan, segment)).map(segment => segment.id);
+  const repaired = [], skipped = [];
+  for (const id of candidates) {
+    if (!plan.segments.some(segment => segment.id === id)) continue; // The previous leg belonged to the same repaired chain.
+    try {
+      if (repairPressConnector(plan, id)) repaired.push(id);
+    } catch (error) {
+      skipped.push({ id, message: error.message });
+    }
+  }
+  return { repaired, skipped };
 }
 export function routePath(plan, route) {
   const adjacency=new Map(plan.nodes.map(n=>[n.id,[]]));
@@ -341,14 +490,18 @@ export function segmentHitsRow(a,b,row,padding=0) {
 }
 export function validatePlan(plan) {
   const problems=structureErrors(plan).map(message=>({message}));if(problems.length) return problems;
-  for (const s of plan.segments) if (s.disabled) problems.push({id:s.id,message:`${s.name || 'Aisle'} needs repair before publishing.`});
+  for (const s of plan.segments) if (s.disabled) problems.push({id:s.id,code:'disabled_segment',message:`${s.name || 'Aisle'} needs repair before publishing.`});
   if(!plan.routes.length) problems.push({message:'Add at least one route.'});
   for(const row of plan.pressRows) {
     if(row.x+row.width>plan.gridWidth || row.y+row.height>plan.gridHeight) problems.push({id:row.id,message:`${row.name} extends outside the floor.`});
     for(const other of plan.pressRows) if(row.id<other.id && overlaps(row,other)) problems.push({id:row.id,message:`${row.name} overlaps ${other.name}.`});
   }
   for(const n of plan.nodes) if(n.x>plan.gridWidth || n.y>plan.gridHeight) problems.push({id:n.id,message:`${n.name} is outside the floor.`});
-  for(const s of plan.segments) if(!s.closed && !s.clearanceExempt && plan.pressRows.some(r=>segmentHitsRow(nodeFor(plan,s.sourceNodeId),nodeFor(plan,s.targetNodeId),r))) problems.push({id:s.id,message:`${s.name || 'Aisle'} crosses a press footprint. Mark it as an intentional corridor or redraw it around the row.`});
+  for(const s of plan.segments) {
+    const from=nodeFor(plan,s.sourceNodeId), to=nodeFor(plan,s.targetNodeId);
+    if(isPressConnectorSegment(plan,s) && from && to && isDiagonalSegment(plan,s)) problems.push({id:s.id,code:'press_connector_diagonal',message:`${s.name || 'Press connector'} must use right-angle segments. Redraw or repair this connection.`});
+    if(!s.closed && !s.clearanceExempt && from && to && plan.pressRows.some(r=>segmentHitsRow(from,to,r))) problems.push({id:s.id,code:'aisle_footprint',message:`${s.name || 'Aisle'} crosses a press footprint. Mark it as an intentional corridor or redraw it around the row.`});
+  }
   for(const r of plan.routes) {
     if(!r.name.trim() || r.stops.length<2) problems.push({routeId:r.id,message:`${r.name || 'Route'} needs a name and at least two stops.`});
     for(const s of r.stops) {
