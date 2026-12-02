@@ -26,12 +26,20 @@ test('uses converted JSON only when the OCR text has no shift', () => {
   assert.equal(ascertainScheduleShift({ text: 'Daily production schedule', reportedShift: 'third' }), '3');
 });
 
-test('rejects missing, conflicting, and ambiguous shifts', () => {
+test('prefers the table header over shift references in notes', () => {
+  const text = [
+    'Shift 1 Date 10/12/2026 Daily Production Schedule',
+    'Press 5.01 ...',
+    'Set Mold/Prep for 2nd Shift Production'
+  ].join('\n');
+  assert.equal(ascertainScheduleShift({ text, reportedShift: '1' }), '1');
+  assert.equal(ascertainScheduleShift({ text: '| Shift | 1 | Date | 10/12/2026 |\n| Notes | Prep for 2nd Shift Production |', reportedShift: '1' }), '1');
+  assert.equal(ascertainScheduleShift({ text: 'Set Mold/Prep for 2nd Shift Production', reportedShift: '1' }), '1');
+});
+
+test('rejects missing and ambiguous shifts', () => {
   assert.throws(() => requireScheduleShift(''), /must identify Shift 1, 2, or 3/);
-  assert.throws(
-    () => ascertainScheduleShift({ text: 'SHIFT: 1', reportedShift: '2' }),
-    /header indicates Shift 1/
-  );
+  assert.equal(ascertainScheduleShift({ text: 'SHIFT: 2', reportedShift: '1' }), '2');
   assert.throws(
     () => ascertainScheduleShift({ text: 'Shift 1 schedule copied from Shift 2 schedule' }),
     /Multiple shifts/

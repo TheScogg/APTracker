@@ -38,7 +38,7 @@ export function findScheduleShifts(text) {
   const source = String(text || '');
   const matches = new Set();
   const patterns = [
-    /\bshift\s*(?:number|no\.?|#)?\s*[:#-]?\s*(1st|2nd|3rd|[123]|first|second|third|one|two|three)\b/gi,
+    /\bshift\s*(?:number|no\.?|#)?[\s|]*(?:[:#-][\s|]*)?(1st|2nd|3rd|[123]|first|second|third|one|two|three)\b/gi,
     /\b(1st|2nd|3rd|first|second|third)\s+shift\b/gi
   ];
   for (const pattern of patterns) {
@@ -51,13 +51,40 @@ export function findScheduleShifts(text) {
   return [...matches].sort();
 }
 
+// Schedule sheets often contain notes about another shift (for example,
+// "Prep for 2nd Shift Production") while the table itself belongs to one
+// shift. Prefer the shift token in the table header when it is present.
+// Keep all tokens on the same header line so genuinely ambiguous headers are
+// still rejected by ascertainScheduleShift.
+function findScheduleHeaderShifts(text) {
+  const lines = String(text || '')
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(Boolean)
+    .slice(0, 20);
+  for (const line of lines) {
+    const shifts = findScheduleShifts(line);
+    if (!shifts.length) continue;
+    if (/\bdate\b/i.test(line) || /^shift\b/i.test(line)) {
+      return shifts;
+    }
+  }
+  return [];
+}
+
 export function ascertainScheduleShift({ text = '', reportedShift = '', override = '' } = {}) {
   if (String(override || '').trim()) {
     return requireScheduleShift(override, 'Shift override');
   }
 
-  const detected = findScheduleShifts(text);
+  const headerDetected = findScheduleHeaderShifts(text);
   const reported = normalizeScheduleShift(reportedShift);
+  // If OCR found only a shift reference outside the table header, prefer the
+  // converter's value. Notes commonly mention another shift for preparation
+  // work and are not the schedule's shift.
+  const detected = headerDetected.length
+    ? headerDetected
+    : (reported ? [reported] : findScheduleShifts(text));
   if (detected.length > 1) {
     throw Object.assign(
       new Error(`Multiple shifts were found in the schedule text (${detected.join(', ')}). Import one shift schedule at a time.`),
@@ -65,12 +92,9 @@ export function ascertainScheduleShift({ text = '', reportedShift = '', override
     );
   }
   if (detected.length === 1) {
-    if (reported && reported !== detected[0]) {
-      throw Object.assign(
-        new Error(`The schedule header indicates Shift ${detected[0]}, but the converted JSON indicates Shift ${reported}. Review the schedule before importing.`),
-        { status: 400 }
-      );
-    }
+    // The printed schedule header is the source of truth. LLM conversion
+    // frequently returns the schema example's default (Shift 1), so a clear
+    // header must correct that value instead of blocking the import.
     return detected[0];
   }
   if (reported) return reported;
