@@ -2,119 +2,167 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AP Tracker iOS Prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* VOICE: plain, floor-ready, a shop drawing for an app port.
-   IDEA: the press floor's andon board, carried in a pocket.
-   PICTURE: a working iPhone running the SwiftUI layout, sample floor live inside it.
-   COLOUR and TYPE: concrete grey ground, graphite ink, status colours from the app itself; Barlow signage + JetBrains Mono.
-   LAYOUT: phone and port map side by side, then the full Swift source with file tabs. */
-:root{color-scheme:light dark;--bg:light-dark(#e9ebe6,#121416);--panel:light-dark(#f7f8f5,#1b1e21);--ink:light-dark(#17191c,#e7e8e4);--mute:light-dark(#5b6168,#9aa1a8);--rule:light-dark(#cfd3cc,#2d3236);--red:#ef4444;--code:light-dark(#fbfbf9,#16191b)}
+   IDEA: the live AP Tracker, rebuilt natively and held in the hand.
+   PICTURE: a working iPhone running the SwiftUI layout in the app's own dark theme.
+   COLOUR and TYPE: the app's tokens (#0d1117 ground, #f97316 accent, status colours); Rajdhani, Share Tech Mono, Nunito.
+   LAYOUT: phone and port notes side by side, then the full Swift source with file tabs. */
+:root{color-scheme:light dark;--bg:light-dark(#eceef0,#0b0e12);--panel:light-dark(#f8f9fa,#141920);--ink:light-dark(#151a21,#e6edf3);--mute:light-dark(#57606a,#8b949e);--rule:light-dark(#d0d7de,#30363d);--acc:#f97316;--code:light-dark(#fff,#0f1419)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
-h1{font:700 clamp(32px,5vw,48px)/1.05 "Barlow Condensed",Barlow,sans-serif;margin:0 0 8px;text-wrap:balance}
-h2{font:700 30px/1.1 "Barlow Condensed",Barlow,sans-serif;margin:0 0 6px}
-.lede{max-width:68ch;color:var(--mute);margin:0}
+h1{font:700 clamp(32px,5vw,48px)/1.05 Rajdhani,sans-serif;margin:0 0 8px;text-wrap:balance}
+h1 em{font-style:normal;color:var(--acc)}
+h2{font:700 28px/1.1 Rajdhani,sans-serif;margin:0 0 6px}
+.lede{max-width:70ch;color:var(--mute);margin:0}
 .top{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start;margin-top:24px}
 @media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0;text-align:center}
-.side h2{margin-top:4px}
 .howto{list-style:none;padding:0;margin:8px 0 26px;display:grid;gap:8px}
 .howto li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 12px}
 .howto b{display:block}.howto span{color:var(--mute);font-size:15px}
 .ic{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:700}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
-th{font-weight:600;color:var(--mute);font-size:14px}
-td a{overflow-wrap:anywhere;color:inherit;text-decoration-color:var(--red);text-underline-offset:3px;font-family:"JetBrains Mono",monospace;font-size:13.5px}
+th{font-weight:700;color:var(--mute);font-size:14px}
+td a{overflow-wrap:anywhere;color:inherit;text-decoration-color:var(--acc);text-underline-offset:3px;font-family:"JetBrains Mono",monospace;font-size:13.5px}
 .codeband{background:var(--panel);border-top:1px solid var(--rule)}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:14px 0 10px;scrollbar-width:thin}
 .tabs button{flex:none;font:500 13.5px "JetBrains Mono",monospace;padding:10px 12px;min-height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.tabs button:focus-visible,.copy:focus-visible,.howto a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.tabs button:focus-visible,.copy:focus-visible,td a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .codebar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
 .codebar span{color:var(--mute);font-size:14px}
-.copy{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--red);color:#fff;cursor:pointer}
+.copy{font:700 15px Nunito,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--acc);color:#fff;cursor:pointer}
 pre{margin:0;background:var(--code);border:1px solid var(--rule);border-radius:12px;padding:16px;max-height:720px;overflow:auto;font:13px/1.6 "JetBrains Mono",monospace;tab-size:4}
 .k{color:light-dark(#b4232f,#ff7b86)}.s{color:light-dark(#2e7d32,#8fd18f)}.c{color:light-dark(#7a8087,#7f878e);font-style:italic}.a{color:light-dark(#8a4fd1,#c49bff)}.t{color:light-dark(#1d5fa8,#7cc0ff)}
 .setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:22px}
-.setup div{border-top:3px solid var(--ink);padding-top:10px}.setup h3{margin:0 0 4px;font-size:17px}.setup p{margin:0;color:var(--mute);font-size:15px}
+.setup div{border-top:3px solid var(--acc);padding-top:10px}.setup h3{margin:0 0 4px;font-size:17px}.setup p{margin:0;color:var(--mute);font-size:15px}
 code{font-family:"JetBrains Mono",monospace;font-size:.88em;overflow-wrap:anywhere}
 
-/* ---------- phone ---------- */
-.phone{width:100%;max-width:400px;margin:0 auto;aspect-ratio:400/820;background:#0d0f11;border-radius:54px;padding:12px;box-shadow:0 30px 60px -20px rgba(0,0,0,.45),inset 0 0 0 2px #3a3f45}
-.scr{position:relative;height:100%;border-radius:43px;overflow:hidden;background:#f2f2f7;color:#111;font:15px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
-.sb{height:44px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:6px 28px 0;font-weight:600;font-size:14px}
+/* ---------- phone: app tokens from css/styles.css ---------- */
+.phone{width:100%;max-width:400px;margin:0 auto;aspect-ratio:400/830;background:#05070a;border-radius:54px;padding:11px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5),inset 0 0 0 2px #3a3f45}
+.scr{--b:#0d1117;--b2:#161b22;--b3:#1c2333;--bd:#30363d;--a:#f97316;--t:#e6edf3;--t2:#8b949e;position:relative;height:100%;border-radius:44px;overflow:hidden;background:var(--b);color:var(--t);font:14px/1.3 Nunito,system-ui,sans-serif;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+.scr button{font-family:inherit;color:inherit;cursor:pointer}
+.sb{height:42px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:6px 28px 0;font-weight:700;font-size:14px}
 .isl{width:110px;height:30px;background:#000;border-radius:20px}
-.nav{flex:none;display:flex;align-items:center;justify-content:space-between;padding:4px 12px 8px;background:#f2f2f7;border-bottom:.5px solid #c6c6c8}
-.nav b{font-size:16px}.nb{width:44px;height:36px;border:0;background:none;color:#007aff;font-size:20px;cursor:pointer;display:grid;place-items:center}
-.map{flex:none;max-height:36%;overflow:auto;padding:4px 10px 8px;background:#e5e5ea}
-.zn{font-size:11px;font-weight:600;color:#6c6c70;margin:6px 2px 4px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:5px}
-.tile{position:relative;height:38px;border-radius:7px;border:1px solid #d1d1d6;background:#fff;font:700 10px ui-rounded,-apple-system,system-ui;display:grid;place-items:center;align-content:center;line-height:1.1;cursor:pointer;padding:0}
-.tile i{font-style:normal;font-size:11px}.tile.sel{outline:2.5px solid #111;outline-offset:-1px}
-.tile em{position:absolute;top:-5px;right:-4px;min-width:15px;height:15px;border-radius:8px;color:#fff;font:700 9px/15px system-ui;font-style:normal;text-align:center}
-.chips{flex:none;display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#fff;border-bottom:.5px solid #e5e5ea;scrollbar-width:none}
-.chip{flex:none;border:0;border-radius:99px;padding:6px 10px;font:600 12px -apple-system,system-ui;cursor:pointer;white-space:nowrap}
-.list{flex:1;overflow-y:auto;background:#fff;overscroll-behavior:contain}
-.row{position:relative;overflow:hidden;border-bottom:.5px solid #e5e5ea}
-.under{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 18px;color:#fff;font-weight:600;font-size:14px}
-.card{position:relative;background:#fff;display:flex;gap:10px;padding:10px 12px;touch-action:pan-y;transition:transform .22s ease;cursor:pointer}
+.hdr{flex:none;display:flex;align-items:center;gap:8px;padding:6px 12px 10px;border-bottom:1px solid var(--bd)}
+.logo{width:28px;height:28px;border-radius:7px;background:var(--a);display:grid;place-items:center;color:#fff;font-size:16px}
+.brand{font:700 16px Rajdhani,sans-serif;letter-spacing:.3px;margin-right:auto}.brand b{color:var(--a)}
+.pill{border:1px solid var(--bd);background:var(--b2);border-radius:9px;padding:5px 9px;font:600 12px Nunito,sans-serif}
+.plant{border-radius:99px;background:var(--b3)}
+.main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 96px;scrollbar-width:none}
+.row{display:flex;align-items:center;gap:8px}
+.seg{display:flex;padding:2px;background:var(--b2);border:1px solid var(--bd);border-radius:10px}
+.seg button{flex:1;border:0;background:none;border-radius:8px;padding:6px 9px;font:700 12px Nunito,sans-serif;white-space:nowrap}
+.seg .on{background:var(--a);color:#fff}
+.st{font:700 12px Rajdhani,sans-serif;letter-spacing:1.6px;color:var(--t2);margin:18px 0 8px}
+.zones{display:flex;flex-wrap:wrap;gap:6px}
+.zc{border:1px solid var(--bd);background:var(--b2);border-radius:8px;padding:4px 10px;font:700 13px Rajdhani,sans-serif;display:flex;align-items:center;gap:5px}
+.zc.on{background:var(--a);border-color:var(--a);color:#fff}.zc i{width:6px;height:6px;border-radius:50%}
+.zp{margin-top:10px;background:var(--b2);border:1px solid var(--bd);border-radius:14px;padding:10px}
+.zh{display:flex;align-items:center;gap:8px;font:700 16px Rajdhani,sans-serif;padding-bottom:7px;border-bottom:2px solid var(--a);margin-bottom:9px}
+.zs{font:11px "Share Tech Mono",monospace;padding:1px 7px;border-radius:99px;border:1px solid}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:5px}
+.tile{position:relative;height:38px;border:1px solid var(--bd);border-radius:8px;background:var(--b);font:700 11px Nunito,sans-serif;padding:0 2px;line-height:1.05}
+.tile.sel{outline:2px solid var(--a);outline-offset:-1px}
+.tile u{position:absolute;left:50%;bottom:4px;width:20px;height:3px;border-radius:2px;transform:translateX(-50%)}
+.tile em{position:absolute;top:-5px;right:-4px;width:14px;height:14px;border-radius:50%;background:#dc2626;font:normal 8px/14px system-ui;text-align:center}
+.lh{display:flex;align-items:center;gap:8px;margin:22px 0 10px}
+.lh h3{margin:0;font:700 19px Rajdhani,sans-serif;letter-spacing:.5px}
+.cnt{font:12px "Share Tech Mono",monospace;color:var(--t2);background:var(--b3);border-radius:99px;padding:2px 8px}
+.cw{margin-top:12px;position:relative}
+.card{position:relative;background:var(--b2);border:1px solid var(--bd);border-radius:14px;padding:12px;touch-action:pan-y;transition:transform .2s ease;z-index:1}
 .card.drag{transition:none}
-.bar{width:4px;border-radius:2px;flex:none}
-.cb{flex:1}.l1{display:flex;align-items:center;gap:6px}
-.mc{font:600 14px ui-monospace,Menlo,monospace}.bd{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:99px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
-.ago{margin-left:auto;font-size:12px;color:#8e8e93;white-space:nowrap}
-.ti{font-weight:600;font-size:14px;margin-top:4px}.nt{font-size:13.5px;color:#6c6c70;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.open .nt{-webkit-line-clamp:unset}
-.tl{margin-top:8px;display:grid;gap:6px}.tl div{display:grid;grid-template-columns:12px 1fr;gap:6px;font-size:12px}.tl i{width:8px;height:8px;border-radius:50%;margin-top:4px}.tl small{display:block;color:#8e8e93;font-size:11px}
-.empty{text-align:center;color:#8e8e93;padding:40px 20px}
-.dim{position:absolute;inset:0;background:rgba(0,0,0,.28);display:flex;align-items:flex-end;z-index:5}
-.sheet{width:100%;max-height:82%;overflow:auto;background:#f2f2f7;border-radius:14px 14px 0 0;padding:6px 14px 22px;animation:up .25s ease}
-@keyframes up{from{transform:translateY(40%)}}@media(prefers-reduced-motion:reduce){.sheet{animation:none}.card{transition:none}}
-.sh{display:flex;justify-content:space-between;align-items:center;padding:8px 0}.sh b{font-size:15px}
-.sh button{border:0;background:none;color:#007aff;font:15px -apple-system,system-ui;min-height:40px;cursor:pointer}.sh button:disabled{color:#b8b8bd}
-.grp{font-size:12px;color:#6c6c70;margin:12px 4px 6px}
-.box{background:#fff;border-radius:10px;overflow:hidden}
-.sg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.sg button{border:0;border-radius:10px;min-height:58px;font:600 11px -apple-system,system-ui;cursor:pointer;display:grid;place-items:center;align-content:center;gap:2px;color:#111}
-.opt{display:flex;justify-content:space-between;width:100%;border:0;background:#fff;padding:11px 12px;font:14px -apple-system,system-ui;text-align:left;border-bottom:.5px solid #e5e5ea;cursor:pointer;color:#111}
-.opt:last-child{border-bottom:0}.opt.on::after{content:"✓";color:#007aff;font-weight:700}
-.fld{width:100%;border:0;padding:11px 12px;font:16px -apple-system,system-ui;background:#fff;border-bottom:.5px solid #e5e5ea;color:#111}
-select.fld{appearance:none}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);background:#e3e3e8;border-radius:9px;padding:2px;margin:8px 12px}
-.seg button{border:0;background:none;border-radius:7px;padding:6px;font:500 13px -apple-system,system-ui;cursor:pointer;color:#111}.seg .on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(30,30,30,.92);color:#fff;font-size:13px;padding:8px 14px;border-radius:99px;z-index:9;white-space:nowrap}
+.peek{position:absolute;inset:0;border-radius:14px;pointer-events:none}
+.l1{display:flex;align-items:center;gap:8px}
+.mch{font:16px "Share Tech Mono",monospace;color:var(--a);background:var(--b3);border:1px solid var(--bd);border-radius:8px;padding:3px 9px}
+.stg{font:700 11px Rajdhani,sans-serif;letter-spacing:.5px;padding:1px 6px;border:1px solid;border-radius:4px}
+.chev{margin-left:auto;border:0;background:none;color:var(--t2)!important;width:32px;height:32px;font-size:12px;transition:transform .2s}
+.chev.up{transform:rotate(180deg)}
+.nt{font:800 16px Nunito,sans-serif;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex .nt{white-space:normal}
+.meta{display:flex;align-items:center;gap:7px;margin-top:4px;font:12.5px "Share Tech Mono",monospace;color:var(--t2)}
+.sh{font:11px "Share Tech Mono",monospace;padding:0 5px;border-radius:4px}
+.by{font-size:13.5px;color:var(--t2);margin-top:3px}.by b{color:var(--t);font-weight:600}
+.hr{height:1px;background:var(--bd);margin:10px 0}
+.wf{position:relative;border:1px solid var(--bd);border-radius:10px;padding:10px 10px 8px 13px;overflow:hidden}
+.wf::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c)}
+.wfh{display:flex;justify-content:space-between;align-items:center}
+.wfl{font:700 13px Rajdhani,sans-serif;letter-spacing:.4px;padding:3px 9px;border-radius:99px}
+.ns{font-size:11.5px;color:var(--t2);border:1px solid var(--bd);border-radius:99px;padding:3px 9px}
+.steps{display:flex;align-items:flex-start;margin-top:10px}
+.ln{flex:1;height:2px;margin-top:16px}
+.stp{border:0;background:none;display:grid;justify-items:center;gap:3px;font-size:10px;padding:0}
+.stp span{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:14px;border:1px solid var(--bd);background:var(--b3)}
+.rs{font:700 14px Nunito,sans-serif}
+.tl{margin-top:10px;display:grid;gap:7px}.tl div{display:grid;grid-template-columns:12px 1fr;gap:6px;font:600 12.5px Nunito,sans-serif}.tl i{width:8px;height:8px;border-radius:50%;margin-top:4px}.tl small{display:block;color:var(--t2);font:11px "Share Tech Mono",monospace}
+.sp,.qp{margin-top:8px;background:var(--b2);border:1px solid var(--bd);border-radius:14px;padding:11px}
+.gh{display:flex;align-items:center;gap:8px;font:700 11px Rajdhani,sans-serif;letter-spacing:1.4px;color:var(--t2);margin:2px 0 7px}.gh::after{content:"";flex:1;height:1px;background:var(--bd)}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:10px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stl{border:2px solid transparent;background:var(--b3);border-radius:10px;min-height:62px;display:grid;place-items:center;align-content:center;gap:3px;font:700 10px Nunito,sans-serif;padding:2px}
+.stl span{font-size:21px}
+.srch{width:100%;border:0;background:var(--b);border-radius:10px;min-height:42px;font-size:13px}
+.subh{display:flex;align-items:center;gap:8px;font:700 16px Rajdhani,sans-serif;margin-bottom:9px}.subh button{border:0;background:none;color:var(--t2)!important;font-size:16px;width:30px;height:30px}
+.subs{display:flex;flex-wrap:wrap;gap:6px}.sub{border:1px solid;border-radius:99px;padding:6px 10px;font:700 12px Nunito,sans-serif}
+.plain{border:0;background:none;color:var(--t2)!important;font-size:12.5px;margin-top:8px;padding:6px 0}
+.sin{width:100%;font:16px Nunito,sans-serif;background:var(--b);color:var(--t);border:1px solid var(--bd);border-radius:10px;padding:9px 10px;margin-bottom:8px}
+.sres{display:flex;gap:8px;width:100%;text-align:left;border:0;background:none;padding:8px 2px;border-bottom:1px solid var(--bd);font-size:13px}.sres em{margin-left:auto;font:normal 11px "Share Tech Mono",monospace;white-space:nowrap}
+.qp{border-left:3px solid #14b8a6;touch-action:pan-y}
+.qh{display:flex;align-items:center;gap:8px;margin-bottom:10px}.qh small{margin-left:auto;font:700 11px Rajdhani,sans-serif;letter-spacing:1.4px;color:var(--t2)}
+.qg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.qt{border:1px solid;border-radius:12px;background:var(--b2);min-height:92px;display:grid;justify-items:center;align-content:center;gap:7px;font:800 12px Nunito,sans-serif}
+.qt span{width:46px;height:46px;border-radius:13px;background:var(--b3);display:grid;place-items:center;font-size:21px}
+.qt.dash{border-style:dashed;border-color:var(--bd)}
+.fab{position:absolute;right:18px;bottom:26px;width:58px;height:58px;border-radius:50%;border:0;background:var(--a);color:#fff!important;font-size:30px;box-shadow:0 0 22px rgba(249,115,22,.55);z-index:4}
+.empty{text-align:center;color:var(--t2);padding:30px 10px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;z-index:6}
+.sheet{width:100%;height:88%;background:var(--b);border:1px solid var(--bd);border-radius:22px 22px 0 0;display:flex;flex-direction:column;animation:up .25s ease}
+@keyframes up{from{transform:translateY(40%)}}@media(prefers-reduced-motion:reduce){.sheet{animation:none}.card,.chev{transition:none}}
+.grab{width:40px;height:5px;border-radius:3px;background:#3a3f45;margin:8px auto 4px}
+.shh{font:700 16px Rajdhani,sans-serif;letter-spacing:1px;text-align:center;padding:6px 0 10px;border-bottom:1px solid var(--bd)}.shh b{color:var(--a)}
+.shb{flex:1;overflow:auto;padding:4px 14px 90px}
+.lbl{font:700 12px Rajdhani,sans-serif;letter-spacing:1.4px;color:var(--t2);margin:14px 0 6px}.lbl small{font:600 10px Nunito,sans-serif;letter-spacing:0;text-transform:none}
+.fi{width:100%;background:var(--b2);color:var(--t);border:1px solid var(--bd);border-radius:10px;padding:11px 12px;font:16px Nunito,sans-serif}
+select.fi{appearance:none}textarea.fi{min-height:76px;resize:none}
+.addp{width:100%;min-height:42px;border:1px solid rgba(249,115,22,.45);background:rgba(249,115,22,.08);color:var(--a)!important;border-radius:10px;font:700 14px Nunito,sans-serif}
+.gbox{background:var(--b2);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-top:8px}
+.chosen{display:flex;align-items:center;gap:8px;margin:2px 0 4px;font-size:12px}.chosen button{border:0;background:none;color:var(--t2)!important}
+.shf{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:flex-end;gap:8px;padding:12px 14px 22px;background:linear-gradient(transparent,var(--b) 30%)}
+.shf button{border-radius:10px;min-height:44px;padding:0 16px;font:800 14px Nunito,sans-serif}
+.cancel{border:1px solid var(--bd);background:var(--b2)}.go{border:0;background:var(--a);color:#fff!important}.go:disabled{opacity:.45;cursor:default}
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:#e6edf3;color:#0d1117;font:700 12.5px Nunito,sans-serif;padding:8px 14px;border-radius:99px;z-index:9;white-space:nowrap}
 </style></head><body>
 <header class="band"><div class="wrap">
-<h1>AP Tracker, ported to SwiftUI</h1>
-<p class="lede">A native iOS prototype of the floor app: press map, issue log, swipe-to-route, status sheets and the append-only timeline, wired through a repository that talks to the same <code>plants/{plantId}/…</code> Firestore paths as the web app. Try it in the phone, then copy the Swift below.</p>
+<h1>AP Tracker, <em>ported to SwiftUI</em></h1>
+<p class="lede">A native iOS prototype rebuilt from the live web app: the same dark theme and status colours, zone map, issue cards with the Called → Accepted → Working → Done row, swipe-left status panel, swipe-right quick actions and the Log Issue sheet. Its repository reads and writes the same <code>plants/{plantId}/…</code> Firestore paths. Try it in the phone, then copy the Swift below.</p>
 <div class="top">
 <div><div class="phone"><div class="scr" id="scr"></div></div><p class="note">Sample floor data in the preview; nothing is sent to Firebase.</p></div>
 <div class="side">
 <h2>Drive the preview</h2>
 <ul class="howto">
-<li><div class="ic" style="background:#4f46e5">→</div><div><b>Swipe a card right</b><span>Opens the status sheet to route the issue to Maintenance, Quality, Tool &amp; Die and the rest. Tool &amp; Die asks for a serial number.</span></div></li>
-<li><div class="ic" style="background:#22c55e">←</div><div><b>Swipe a card left</b><span>Resolves it with a resolution reason. On a resolved card it re-opens.</span></div></li>
-<li><div class="ic" style="background:#17191c">▦</div><div><b>Tap a press tile</b><span>Filters the log to that machine. Tiles take the colour of their most urgent open status.</span></div></li>
-<li><div class="ic" style="background:#ef4444">＋</div><div><b>Tap + or a card</b><span>Plus starts a new issue; tapping a card expands its event timeline.</span></div></li>
+<li><div class="ic" style="background:#f97316">←</div><div><b>Swipe a card left</b><span>Opens the status panel under the card: Team / Role, Situation and Search. Pick a tile, then a reason.</span></div></li>
+<li><div class="ic" style="background:#14b8a6">→</div><div><b>Swipe a card right</b><span>Quick actions: photos, edit note, timer, high priority. Swipe again either way to close.</span></div></li>
+<li><div class="ic" style="background:#eab308">●</div><div><b>Tap a progress step</b><span>Moves the assigned team through Called, Accepted, Working, Done. The arrow at the top right of a card shows its history.</span></div></li>
+<li><div class="ic" style="background:#1c2333">＋</div><div><b>Pick a zone, or tap +</b><span>Zone chips open the press grid, and tapping a press filters the log. The + button opens the Log Issue sheet.</span></div></li>
 </ul>
 <h2>Web to Swift</h2>
 <table><thead><tr><th>In the web app</th><th>In the port</th></tr></thead><tbody id="map"></tbody></table>
 </div></div></div></header>
 <section class="band codeband" id="source"><div class="wrap">
 <h2>Swift source</h2>
-<p class="lede">Twelve files for an iOS 17 SwiftUI app target. It runs on mock data as written; switch one line in <code>APTrackerApp.swift</code> to use Firestore.</p>
+<p class="lede">14 files for an iOS 17 SwiftUI app target. It runs on sample data as written; change one line in <code>APTrackerApp.swift</code> to use Firestore.</p>
 <div class="tabs" role="tablist" id="tabs"></div>
 <div class="codebar"><span id="meta"></span><button class="copy" id="copy" type="button">Copy file</button></div>
 <pre id="code" tabindex="0" aria-label="Swift source"></pre>
 <div class="setup">
-<div><h3>1. Create the project</h3><p>Xcode 16, new iOS App, SwiftUI interface, iOS 17 deployment target. Delete the template views and drop these files in.</p></div>
-<div><h3>2. Add Firebase</h3><p>Swift Package <code>github.com/firebase/firebase-ios-sdk</code>, 10.x to match the web SDK. Link FirebaseFirestore, FirebaseAuth and FirebaseStorage; add the plant project's <code>GoogleService-Info.plist</code>.</p></div>
-<div><h3>3. Go live</h3><p>Uncomment <code>FirebaseApp.configure()</code> and the Firestore repository line. Sign-in (Google via FirebaseAuth) and plant switching are the next pieces; <code>firestore.rules</code> already enforce access.</p></div>
+<div><h3>1. Create the project</h3><p>Xcode 16, new iOS App, SwiftUI interface, iOS 17 deployment target. Delete the template views and add these files. Add Rajdhani, Share Tech Mono and Nunito from Google Fonts under <code>UIAppFonts</code>, plus <code>NSCameraUsageDescription</code>.</p></div>
+<div><h3>2. Add Firebase</h3><p>Swift Package <code>github.com/firebase/firebase-ios-sdk</code>, 10.x to match the web SDK. Link FirebaseFirestore, FirebaseAuth and FirebaseStorage, and add the project's <code>GoogleService-Info.plist</code>.</p></div>
+<div><h3>3. Go live</h3><p>Uncomment <code>FirebaseApp.configure()</code> and the Firestore repository line. Google sign-in, plant switching and photo upload are marked TODO in <code>IssueStore.swift</code>.</p></div>
 </div>
 </div></section>
 <script type="text/x-swift" data-name="APTrackerApp.swift">
@@ -135,97 +183,46 @@ struct APTrackerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(store)
-                .task { store.start() }
+            Group {
+                if store.isSignedIn { RootView().task { store.start() } } else { SignInView() }
+            }
+            .environment(store)
+            .preferredColorScheme(.dark)
         }
     }
 }
 </script>
-<script type="text/x-swift" data-name="Models.swift">
+<script type="text/x-swift" data-name="Theme.swift">
 
 import SwiftUI
 
-/// Runtime-configurable status (mirrors STATUSES / config/statuses on the web).
-struct StatusDefinition: Identifiable, Hashable, Codable {
-    var id: String { key }
-    let key: String
-    var label: String
-    var shortLabel: String
-    var icon: String
-    var colorHex: String            // inline colour, so admin-defined statuses render anywhere
-    var subs: [String]
-    var order: Int
-    var requiresSerialNumber: Bool = false
+/// Colours and type from css/styles.css (:root) so the native app reads like the web app.
+enum Theme {
+    static let bg = Color(hex: "#0d1117")
+    static let bg2 = Color(hex: "#161b22")
+    static let bg3 = Color(hex: "#1c2333")
+    static let border = Color(hex: "#30363d")
+    static let accent = Color(hex: "#f97316")
+    static let text = Color(hex: "#e6edf3")
+    static let text2 = Color(hex: "#8b949e")
+    static let teal = Color(hex: "#14b8a6")
 
-    var closesIssue: Bool { key == "resolved" }
-    var color: Color { Color(hex: colorHex) }
-}
-
-struct StatusSnapshot: Codable, Hashable {   // issue.currentStatus (v2)
-    var statusKey: String
-    var subLabel: String?
-    var label: String
-    var colorHex: String
-    var enteredAt: Date
-    var enteredByName: String
-}
-
-struct Lifecycle: Codable, Hashable {        // issue.lifecycle (v2)
-    var isOpen = true
-    var openedAt: Date = .now
-    var resolvedAt: Date?
-    var reopenedCount = 0
-}
-
-enum Priority: String, Codable, CaseIterable { case low, medium, high }
-
-/// Append-only history: plants/{plantId}/issues/{issueId}/events/{eventId}
-struct IssueEvent: Identifiable, Codable, Hashable {
-    enum Kind: String, Codable { case created, statusChanged = "status_changed", resolved, reopened }
-    var id = UUID().uuidString
-    var kind: Kind
-    var statusKey: String?
-    var subLabel: String?
-    var note: String?
-    var actorName: String
-    var at: Date
-
-    func summary(statusLabel: String) -> String {
-        let detail = subLabel.map { " · \($0)" } ?? ""
-        return switch kind {
-        case .created: "Opened as \(statusLabel)\(detail)"
-        case .statusChanged: "Routed to \(statusLabel)\(detail)"
-        case .resolved: "Resolved\(detail)"
-        case .reopened: "Re-opened\(detail)"
-        }
+    // Bundle Rajdhani, Share Tech Mono and Nunito (Google Fonts, OFL) and list them under UIAppFonts.
+    // Font.custom falls back to the system font if a file is missing.
+    static func display(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
+        .custom("Rajdhani", size: size).weight(weight)
+    }
+    static func mono(_ size: CGFloat) -> Font { .custom("ShareTechMono-Regular", size: size) }
+    static func body(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .custom("Nunito", size: size).weight(weight)
     }
 }
 
-struct Issue: Identifiable, Codable, Hashable {
-    var id: String
-    var pressId: String
-    var machineCode: String
-    var zone: String
-    var title: String
-    var note: String
-    var priority: Priority
-    var currentStatus: StatusSnapshot
-    var lifecycle: Lifecycle
-    var serialNumber: String?
-    var events: [IssueEvent] = []
-    var legacyStatus: String?               // v1 `status` field, kept for mixed data
-
-    /// Compat-safe read: v2 currentStatus first, then the legacy field.
-    var statusKey: String {
-        currentStatus.statusKey.isEmpty ? (legacyStatus ?? "open") : currentStatus.statusKey
+extension View {
+    func panel(_ radius: CGFloat = 14) -> some View {
+        background(Theme.bg2, in: RoundedRectangle(cornerRadius: radius))
+            .overlay(RoundedRectangle(cornerRadius: radius).stroke(Theme.border))
     }
-}
-
-struct Zone: Identifiable, Hashable {
-    var id: String { name }
-    let name: String
-    let presses: [String]
 }
 
 extension Color {
@@ -237,6 +234,185 @@ extension Color {
                   blue: Double(v & 0xFF) / 255)
     }
 }
+
+/// Section label used for FLOOR MAP, ISSUE LOG, TEAM / ROLE, ...
+struct SectionTitle: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text).font(Theme.display(13)).tracking(1.5).foregroundStyle(Theme.text2)
+    }
+}
+
+/// Segmented control styled like the web's pill toggles.
+struct Seg<T: Hashable>: View {
+    let options: [(T, String)]
+    @Binding var selection: T
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(options, id: \.0) { opt in
+                Button { selection = opt.0 } label: {
+                    Text(opt.1)
+                        .font(Theme.body(13, .semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(selection == opt.0 ? Theme.accent : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+                        .foregroundStyle(selection == opt.0 ? Color.white : Theme.text)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3)
+        .panel(10)
+    }
+}
+
+/// Wrapping row for zone chips and reason chips.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let r = arrange(proposal.width ?? .infinity, subviews)
+        return CGSize(width: proposal.width ?? r.width, height: r.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let r = arrange(bounds.width, subviews)
+        for (i, p) in r.points.enumerated() {
+            subviews[i].place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: .unspecified)
+        }
+    }
+
+    private func arrange(_ maxW: CGFloat, _ subviews: Subviews) -> (points: [CGPoint], width: CGFloat, height: CGFloat) {
+        var pts: [CGPoint] = []
+        var x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0, w: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > 0 && x + s.width > maxW { x = 0; y += rowH + spacing; rowH = 0 }
+            pts.append(CGPoint(x: x, y: y))
+            x += s.width + spacing
+            rowH = max(rowH, s.height)
+            w = max(w, x - spacing)
+        }
+        return (pts, w, y + rowH)
+    }
+}
+</script>
+<script type="text/x-swift" data-name="Models.swift">
+
+import SwiftUI
+
+enum StatusGroup: String, Codable { case role, situation }   // "Team / Role" vs "Situation"
+
+/// Runtime-configurable status (mirrors STATUSES / config/statuses on the web).
+struct StatusDefinition: Identifiable, Hashable, Codable {
+    var id: String { key }
+    let key: String
+    var label: String
+    var shortLabel: String
+    var icon: String
+    var colorHex: String            // inline colour, so admin-defined statuses render anywhere
+    var subs: [String]
+    var order: Int
+    var group: StatusGroup
+    var requiresSerialNumber: Bool = false
+
+    var closesIssue: Bool { key == "resolved" }
+    var color: Color { Color(hex: colorHex) }
+    /// Tile captions used in the swipe panel ("Maint.", "Prod.", ...).
+    var compactLabel: String {
+        ["controlman": "Control", "maintenance": "Maint.", "processengineer": "Process", "production": "Prod."][key]
+            ?? shortLabel
+    }
+}
+
+/// Per-status responder progress (workflowStateByStatus on the web).
+enum WorkflowState: String, Codable, CaseIterable {
+    case called, accepted, inProgress = "in-progress", finished
+
+    var icon: String {
+        switch self { case .called: "🔔"; case .accepted: "👋"; case .inProgress: "🔧"; case .finished: "✓" }
+    }
+    var label: String {
+        switch self { case .called: "Called"; case .accepted: "Accepted"; case .inProgress: "Working"; case .finished: "Done" }
+    }
+}
+
+struct Issue: Identifiable, Codable, Hashable {
+    var id: String
+    var machine: String
+    var zone: String
+    var note: String                       // "What happened?" — the card headline
+    var statusKey: String
+    var subLabel: String?
+    var isHot = false                      // highPriority
+    var createdAt: Date = .now
+    var createdByName: String
+    var isOpen = true
+    var resolvedAt: Date?
+    var workflowByStatus: [String: WorkflowState] = [:]
+    var serialNumber: String?
+    var photoCount = 0
+    var reminderAt: Date?
+    var events: [IssueEvent] = []
+
+    var workflow: WorkflowState? { workflowByStatus[statusKey] }
+}
+
+/// Append-only history: plants/{plantId}/issues/{issueId}/events/{eventId}
+struct IssueEvent: Identifiable, Codable, Hashable {
+    enum Kind: String, Codable {
+        case created, statusChanged = "status_changed", resolved, reopened, workflow, note, photo, priority
+    }
+    var id = UUID().uuidString
+    var kind: Kind
+    var statusKey: String?
+    var subLabel: String?
+    var detail: String?
+    var actorName: String
+    var at: Date
+
+    func summary(statusLabel: String) -> String {
+        let sub = subLabel.map { " · \($0)" } ?? ""
+        return switch kind {
+        case .created: "Logged as \(statusLabel)\(sub)"
+        case .statusChanged: "Moved to \(statusLabel)\(sub)"
+        case .resolved: "Resolved\(sub)"
+        case .reopened: "Re-opened\(sub)"
+        case .workflow: "\(statusLabel): \(detail ?? "")"
+        case .note: "Note updated"
+        case .photo: "Photo added"
+        case .priority: detail ?? "Priority changed"
+        }
+    }
+}
+
+struct Zone: Identifiable, Hashable {
+    var id: String { name }
+    let name: String
+    let presses: [String]
+}
+
+/// DEFAULT_SHIFT_SCHEDULE: shifts start at 5:54, 13:54 and 21:54.
+struct Shift: Hashable {
+    let key: String
+    let shortLabel: String
+    let startMinutes: Int
+    let colorHex: String
+
+    static let schedule = [
+        Shift(key: "first", shortLabel: "1st", startMinutes: 5 * 60 + 54, colorHex: "#3b82f6"),
+        Shift(key: "second", shortLabel: "2nd", startMinutes: 13 * 60 + 54, colorHex: "#f59e0b"),
+        Shift(key: "third", shortLabel: "3rd", startMinutes: 21 * 60 + 54, colorHex: "#8b5cf6"),
+    ]
+
+    static func at(_ date: Date) -> Shift {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+        let m = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        return schedule.last { m >= $0.startMinutes } ?? schedule[2]   // before 5:54 is still 3rd shift
+    }
+}
 </script>
 <script type="text/x-swift" data-name="StatusCatalog.swift">
 
@@ -245,47 +421,49 @@ import Foundation
 /// Keep in lockstep with DEFAULT_STATUSES / DEFAULT_PRESSES in js/app.js.
 enum StatusCatalog {
     static let fallback = StatusDefinition(key: "unknown", label: "Unknown", shortLabel: "Unknown",
-                                           icon: "●", colorHex: "#6b7280", subs: [], order: 99)
+                                           icon: "●", colorHex: "#6b7280", subs: [], order: 99, group: .situation)
 
     static let defaults: [StatusDefinition] = [
         .init(key: "open", label: "Open", shortLabel: "Open", icon: "📍", colorHex: "#ef4444",
-              subs: ["New Fault / Issue", "Pending Triage", "Scheduled Mold Change", "Re-opened"], order: 0),
+              subs: ["New Fault / Issue", "Pending Triage", "Scheduled Mold Change", "Re-opened"],
+              order: 0, group: .situation),
         .init(key: "attention", label: "Attention", shortLabel: "Attention", icon: "⚠️", colorHex: "#0ea5e9",
               subs: ["DO020: Trial Run", "Mold Protection Fault", "E-Stop / Safety Hazard", "Press Down - Critical",
                      "Major Oil / Fluid Leak", "Watch Item", "Needs Follow-up", "Housekeeping", "PM Opportunity",
-                     "Operator Note", "Check Next Run"], order: 1),
+                     "Operator Note", "Check Next Run"], order: 1, group: .situation),
         .init(key: "controlman", label: "Controlman", shortLabel: "Controlman", icon: "🎛️", colorHex: "#38bdf8",
               subs: ["Color Change", "Mold Change", "Robot / EOAT (End of Arm Tooling) Fault",
-                     "Vision System / Camera Error", "Conveyor / Auxiliary Comm Loss", "PLC / HMI Error"], order: 2),
+                     "Vision System / Camera Error", "Conveyor / Auxiliary Comm Loss", "PLC / HMI Error"],
+              order: 2, group: .role),
         .init(key: "maintenance", label: "Maintenance", shortLabel: "Maintenance", icon: "🔧", colorHex: "#eab308",
               subs: ["Hydraulic Leak / Pressure Drop", "Heater Band / Thermocouple Failure",
-                     "Barrel / Screw / Check Ring Issue", "Chiller / Thermolator Failure"], order: 3),
+                     "Barrel / Screw / Check Ring Issue", "Chiller / Thermolator Failure"], order: 3, group: .role),
         .init(key: "materials", label: "Materials", shortLabel: "Materials", icon: "📦", colorHex: "#8b5cf6",
               subs: ["Resin Moisture / Drying Issue", "Colorant / Masterbatch Ratio Error",
-                     "Vacuum / Material Loader Blockage", "Wrong Resin / Regrind Issue"], order: 4),
+                     "Vacuum / Material Loader Blockage", "Wrong Resin / Regrind Issue"], order: 4, group: .situation),
         .init(key: "processengineer", label: "Process Engineer", shortLabel: "Process Eng.", icon: "⚙️", colorHex: "#a855f7",
               subs: ["Fill / Pack Pressure Adjustment", "Temperature Profile Tuning",
-                     "Cycle Time Optimization", "Process Drift / Instability"], order: 5),
+                     "Cycle Time Optimization", "Process Drift / Instability"], order: 5, group: .role),
         .init(key: "quality", label: "Quality", shortLabel: "Quality", icon: "✨", colorHex: "#06b6d4",
               subs: ["Short Shot / Non-fill", "Flash / Burrs", "Sink Marks / Voids", "Splay / Silver Streaks",
-                     "Burn Marks / Degradation", "Warp / Dimensional Out-of-Spec"], order: 6),
+                     "Burn Marks / Degradation", "Warp / Dimensional Out-of-Spec"], order: 6, group: .role),
         .init(key: "startup", label: "Startup", shortLabel: "Startup", icon: "🚀", colorHex: "#14b8a6",
               subs: ["Purging / Color Change", "Mold Heat-Up / Stabilization",
-                     "First Article Inspection (FAI)", "Robot Homing / Path Setup"], order: 7),
-        // Prototype sample of a serial-required flow; production reads this flag from config.
+                     "First Article Inspection (FAI)", "Robot Homing / Path Setup"], order: 7, group: .situation),
         .init(key: "tooldie", label: "Tool & Die", shortLabel: "Tool & Die", icon: "🔩", colorHex: "#f97316",
               subs: ["Broken / Bent Ejector Pin", "Hot Runner / Gate Issue", "Water Leak in Mold",
-                     "Stuck Part / Sprue", "Mold Greasing / PM"], order: 8, requiresSerialNumber: true),
+                     "Stuck Part / Sprue", "Mold Greasing / PM"], order: 8, group: .role),
         .init(key: "production", label: "Production", shortLabel: "Production", icon: "🏭", colorHex: "#2563eb",
               subs: ["Operator Coverage Gap", "Schedule / Priority Change", "Waiting on Supervisor Decision",
-                     "Packaging / Staging Issue", "Labeling / Paperwork Issue", "Training / Setup Question"], order: 9),
+                     "Packaging / Staging Issue", "Labeling / Paperwork Issue", "Training / Setup Question"],
+              order: 9, group: .situation),
         .init(key: "safety", label: "Safety", shortLabel: "Safety", icon: "🛡️", colorHex: "#dc2626",
               subs: ["Safety Hazard / Near Miss", "E-Stop / Safety Stop", "Guarding / Interlock Concern",
                      "Slip / Trip / Housekeeping Hazard", "PPE / Ergonomics Concern",
-                     "Chemical / Spill Concern", "Lockout / Tagout Concern"], order: 10),
+                     "Chemical / Spill Concern", "Lockout / Tagout Concern"], order: 10, group: .situation),
         .init(key: "resolved", label: "Resolved", shortLabel: "Resolved", icon: "✓", colorHex: "#22c55e",
               subs: ["Process Parameter Adjusted", "Mold Cleaned / Repaired", "Hardware Replaced",
-                     "Temporary Workaround"], order: 11),
+                     "Temporary Workaround"], order: 11, group: .situation),
     ]
 
     static let defaultZones: [Zone] = [
@@ -309,8 +487,8 @@ protocol IssueRepository: AnyObject {
     func stop()
     func loadStatuses() async throws -> [StatusDefinition]
     func loadEvents(issueId: String) async throws -> [IssueEvent]
-    func create(_ issue: Issue, event: IssueEvent) async throws
-    func update(_ issue: Issue, event: IssueEvent) async throws
+    func create(_ issue: Issue, status: StatusDefinition, event: IssueEvent) async throws
+    func update(_ issue: Issue, status: StatusDefinition, event: IssueEvent) async throws
 }
 
 final class MockIssueRepository: IssueRepository {
@@ -321,46 +499,40 @@ final class MockIssueRepository: IssueRepository {
     func stop() {}
     func loadStatuses() async throws -> [StatusDefinition] { StatusCatalog.defaults }
     func loadEvents(issueId: String) async throws -> [IssueEvent] { [] }
-    func create(_ issue: Issue, event: IssueEvent) async throws {}
-    func update(_ issue: Issue, event: IssueEvent) async throws {}
+    func create(_ issue: Issue, status: StatusDefinition, event: IssueEvent) async throws {}
+    func update(_ issue: Issue, status: StatusDefinition, event: IssueEvent) async throws {}
 
     static func sample() -> [Issue] {
-        func make(_ id: String, _ press: String, _ zone: String, _ key: String, _ sub: String?,
-                  _ title: String, _ note: String, mins: Double, _ p: Priority = .medium) -> Issue {
-            let s = StatusCatalog.defaults.first { $0.key == key } ?? StatusCatalog.fallback
-            let opened = Date.now.addingTimeInterval(-mins * 60)
-            var events = [IssueEvent(kind: .created, statusKey: "open", subLabel: "New Fault / Issue",
-                                     actorName: "J. Rivera", at: opened)]
-            if key != "open" {
-                events.append(IssueEvent(kind: key == "resolved" ? .resolved : .statusChanged, statusKey: key,
-                                         subLabel: sub, actorName: "M. Chen", at: opened.addingTimeInterval(mins * 30)))
+        func make(_ id: String, _ machine: String, _ zone: String, _ key: String, _ sub: String?, _ note: String,
+                  mins: Double, by: String, hot: Bool = false, wf: WorkflowState? = nil) -> Issue {
+            let at = Date.now.addingTimeInterval(-mins * 60)
+            var events = [IssueEvent(kind: .created, statusKey: key, subLabel: sub, actorName: by, at: at)]
+            if let wf {
+                events.append(IssueEvent(kind: .workflow, statusKey: key, detail: wf.label, actorName: "M. Chen",
+                                         at: at.addingTimeInterval(mins * 30)))
             }
-            let last = events[events.count - 1]
-            return Issue(id: id, pressId: press, machineCode: press, zone: zone, title: title, note: note, priority: p,
-                         currentStatus: StatusSnapshot(statusKey: key, subLabel: sub, label: s.label, colorHex: s.colorHex,
-                                                       enteredAt: last.at, enteredByName: last.actorName),
-                         lifecycle: Lifecycle(isOpen: key != "resolved", openedAt: opened,
-                                              resolvedAt: key == "resolved" ? last.at : nil),
-                         events: events)
+            return Issue(id: id, machine: machine, zone: zone, note: note, statusKey: key, subLabel: sub, isHot: hot,
+                         createdAt: at, createdByName: by, isOpen: key != "resolved",
+                         resolvedAt: key == "resolved" ? at.addingTimeInterval(mins * 40) : nil,
+                         workflowByStatus: wf.map { [key: $0] } ?? [:], events: events)
         }
         return [
-            make("i1", "EX-506", "Zone E", "safety", "Guarding / Interlock Concern", "Rear gate interlock intermittent",
-                 "Rear gate interlock drops out intermittently. Press locked out.", mins: 8, .high),
-            make("i2", "AX-109", "Zone A", "open", "New Fault / Issue", "Robot crashed",
-                 "Robot crashed during part removal, EOAT gripper bent.", mins: 12, .high),
-            make("i3", "AX-104", "Zone A", "maintenance", "Hydraulic Leak / Pressure Drop", "Oil under clamp unit",
-                 "Puddle forming under clamp side, pressure dropping 8 bar per cycle.", mins: 42, .high),
-            make("i4", "CX-312", "Zone C", "controlman", "Color Change", "Color change black to grey", "", mins: 20, .low),
-            make("i5", "DX-402", "Zone D", "startup", "First Article Inspection (FAI)", "FAI after mold change",
-                 "Waiting on QC sign-off for first shots.", mins: 33),
-            make("i6", "CX-305", "Zone C", "materials", "Resin Moisture / Drying Issue", "Splay showing",
-                 "Dryer dew point reading -10 °C, expected -40 °C.", mins: 55, .low),
-            make("i7", "BX-203", "Zone B", "quality", "Short Shot / Non-fill", "Short shots cavity 3",
-                 "Cavity 3 not filling at the rib. Last 20 parts held.", mins: 75),
-            make("i8", "BX-211", "Zone B", "tooldie", "Water Leak in Mold", "Water on B-half",
-                 "Water leak at B-half fitting, mold sweating.", mins: 130),
-            make("i9", "AX-101", "Zone A", "resolved", "Hardware Replaced", "Thermocouple zone 4",
-                 "Replaced TC zone 4, temps stable.", mins: 240),
+            make("i1", "EX-506", "Zone E", "safety", "Guarding / Interlock Concern",
+                 "Rear gate interlock drops out, press locked out", mins: 8, by: "T. Okafor", hot: true),
+            make("i2", "AX-109", "Zone A", "controlman", "Robot / EOAT (End of Arm Tooling) Fault",
+                 "Robot crashed during part removal", mins: 12, by: "J. Rivera", hot: true, wf: .accepted),
+            make("i3", "AX-104", "Zone A", "maintenance", "Hydraulic Leak / Pressure Drop",
+                 "Hydraulic leak under clamp, pressure dropping", mins: 42, by: "J. Rivera", wf: .inProgress),
+            make("i4", "BX-203", "Zone B", "quality", "Short Shot / Non-fill",
+                 "Short shots on cavity 3, parts held", mins: 75, by: "A. Patel", wf: .called),
+            make("i5", "BX-211", "Zone B", "tooldie", "Water Leak in Mold",
+                 "Water leak at B-half fitting", mins: 130, by: "A. Patel"),
+            make("i6", "CX-305", "Zone C", "materials", "Resin Moisture / Drying Issue",
+                 "Splay on parts, dryer dew point high", mins: 55, by: "S. Novak"),
+            make("i7", "DX-402", "Zone D", "startup", "First Article Inspection (FAI)",
+                 "Waiting on FAI sign-off after mold change", mins: 33, by: "S. Novak"),
+            make("i8", "AX-101", "Zone A", "resolved", "Hardware Replaced",
+                 "Zone 4 thermocouple reading open", mins: 240, by: "J. Rivera"),
         ]
     }
 }
@@ -431,6 +603,7 @@ final class FirestoreIssueRepository: IssueRepository {
                                     colorHex: hex,
                                     subs: v["subs"] as? [String] ?? base?.subs ?? [],
                                     order: v["order"] as? Int ?? base?.order ?? 99,
+                                    group: StatusGroup(rawValue: v["group"] as? String ?? "") ?? base?.group ?? .situation,
                                     requiresSerialNumber: v["requiresSerialNumber"] as? Bool ?? false)
         }
         return defs.isEmpty ? StatusCatalog.defaults : defs.sorted { $0.order < $1.order }
@@ -441,84 +614,85 @@ final class FirestoreIssueRepository: IssueRepository {
         return snap.documents.compactMap { IssueCoder.decodeEvent(id: $0.documentID, $0.data()) }
     }
 
-    func create(_ issue: Issue, event: IssueEvent) async throws {
+    func create(_ issue: Issue, status: StatusDefinition, event: IssueEvent) async throws {
         let batch = paths.db.batch()
-        batch.setData(IssueCoder.encode(issue), forDocument: paths.issue(issue.id))
+        batch.setData(IssueCoder.encode(issue, status: status), forDocument: paths.issue(issue.id))
         batch.setData(IssueCoder.encode(event), forDocument: paths.events(issue.id).document(event.id))
         try await batch.commit()
     }
 
-    func update(_ issue: Issue, event: IssueEvent) async throws {
+    func update(_ issue: Issue, status: StatusDefinition, event: IssueEvent) async throws {
         let batch = paths.db.batch()
-        batch.updateData(IssueCoder.statusFields(issue), forDocument: paths.issue(issue.id))
+        batch.updateData(IssueCoder.mutableFields(issue, status: status), forDocument: paths.issue(issue.id))
         batch.setData(IssueCoder.encode(event), forDocument: paths.events(issue.id).document(event.id))
         try await batch.commit()
     }
 }
 
-/// Dictionary <-> model, with v1 fallbacks so mixed legacy/v2 docs never fail to render.
+/// Dictionary <-> model. Reads v2 fields first and falls back to the web's
+/// legacy names (machine, status, highPriority, ...) so mixed docs never fail to render.
 enum IssueCoder {
     static func date(_ v: Any?) -> Date? { (v as? Timestamp)?.dateValue() ?? (v as? Date) }
 
     static func decode(id: String, _ d: [String: Any]) -> Issue? {
         let cs = d["currentStatus"] as? [String: Any] ?? [:]
-        let legacy = d["status"] as? String
-        let key = (cs["statusKey"] as? String) ?? legacy ?? "open"
+        let key = (cs["statusKey"] as? String) ?? (d["status"] as? String) ?? "open"
         let life = d["lifecycle"] as? [String: Any] ?? [:]
-        let machine = (d["machineCode"] as? String) ?? (d["press"] as? String) ?? "?"
-        let note = (d["note"] as? String) ?? (d["description"] as? String) ?? ""
-        let snapshot = StatusSnapshot(statusKey: key,
-                                      subLabel: (cs["subLabel"] as? String) ?? (d["subStatus"] as? String),
-                                      label: cs["label"] as? String ?? key.capitalized,
-                                      colorHex: cs["color"] as? String ?? "#6b7280",
-                                      enteredAt: date(cs["enteredAt"]) ?? .now,
-                                      enteredByName: (cs["enteredBy"] as? [String: Any])?["name"] as? String ?? "")
-        let lifecycle = Lifecycle(isOpen: life["isOpen"] as? Bool ?? (key != "resolved"),
-                                  openedAt: date(life["openedAt"]) ?? date(d["createdAt"]) ?? .now,
-                                  resolvedAt: date(life["resolvedAt"]),
-                                  reopenedCount: life["reopenedCount"] as? Int ?? 0)
-        return Issue(id: id, pressId: d["pressId"] as? String ?? machine, machineCode: machine,
-                     zone: d["rowId"] as? String ?? "", title: d["title"] as? String ?? String(note.prefix(60)),
-                     note: note, priority: Priority(rawValue: d["priority"] as? String ?? "") ?? .medium,
-                     currentStatus: snapshot, lifecycle: lifecycle,
-                     serialNumber: (d["serialRequirement"] as? [String: Any])?["value"] as? String,
-                     legacyStatus: legacy)
+        let wf = (d["workflowStateByStatus"] as? [String: Any] ?? [:])
+            .compactMapValues { ($0 as? String).flatMap(WorkflowState.init(rawValue:)) }
+        let createdBy = d["createdBy"] as? [String: Any]
+        return Issue(id: id,
+                     machine: (d["machine"] as? String) ?? (d["machineCode"] as? String) ?? "?",
+                     zone: d["rowId"] as? String ?? "",
+                     note: (d["note"] as? String) ?? (d["description"] as? String) ?? "",
+                     statusKey: key,
+                     subLabel: (cs["subLabel"] as? String) ?? (d["subStatus"] as? String),
+                     isHot: d["highPriority"] as? Bool ?? false,
+                     createdAt: date(d["createdAt"]) ?? date(life["openedAt"]) ?? .now,
+                     createdByName: (createdBy?["name"] as? String) ?? (d["createdByName"] as? String) ?? "",
+                     isOpen: life["isOpen"] as? Bool ?? (key != "resolved"),
+                     resolvedAt: date(life["resolvedAt"]),
+                     workflowByStatus: wf,
+                     serialNumber: (d["serialRequirement"] as? [String: Any])?["value"] as? String)
     }
 
-    static func statusFields(_ i: Issue) -> [String: Any] {
+    static func mutableFields(_ i: Issue, status s: StatusDefinition) -> [String: Any] {
         [
+            "status": i.statusKey,
+            "subStatus": i.subLabel as Any,
+            "note": i.note,
+            "highPriority": i.isHot,
+            "workflowStateByStatus": i.workflowByStatus.mapValues(\.rawValue),
             "currentStatus": [
-                "statusKey": i.currentStatus.statusKey, "subLabel": i.currentStatus.subLabel as Any,
-                "label": i.currentStatus.label, "color": i.currentStatus.colorHex,
-                "enteredAt": FieldValue.serverTimestamp(), "enteredBy": ["name": i.currentStatus.enteredByName],
+                "statusKey": i.statusKey, "subLabel": i.subLabel as Any, "label": s.label, "color": s.colorHex,
+                "enteredAt": FieldValue.serverTimestamp(),
             ],
             "lifecycle": [
-                "isOpen": i.lifecycle.isOpen, "isResolved": !i.lifecycle.isOpen,
-                "openedAt": Timestamp(date: i.lifecycle.openedAt),
-                "resolvedAt": i.lifecycle.resolvedAt.map { Timestamp(date: $0) } as Any,
-                "reopenedCount": i.lifecycle.reopenedCount,
+                "isOpen": i.isOpen, "isResolved": !i.isOpen,
+                "resolvedAt": i.resolvedAt.map { Timestamp(date: $0) } as Any,
             ],
-            "serialRequirement": ["captured": i.serialNumber != nil, "value": i.serialNumber as Any],
             "updatedAt": FieldValue.serverTimestamp(),
         ]
     }
 
-    static func encode(_ i: Issue) -> [String: Any] {
-        statusFields(i).merging([
-            "pressId": i.pressId, "machineCode": i.machineCode, "rowId": i.zone, "title": i.title,
-            "note": i.note, "priority": i.priority.rawValue, "createdAt": FieldValue.serverTimestamp(),
+    static func encode(_ i: Issue, status: StatusDefinition) -> [String: Any] {
+        mutableFields(i, status: status).merging([
+            "machine": i.machine, "rowId": i.zone,
+            "createdBy": ["name": i.createdByName],
+            "createdAt": FieldValue.serverTimestamp(),
         ]) { a, _ in a }
     }
 
     static func encode(_ e: IssueEvent) -> [String: Any] {
         ["type": e.kind.rawValue, "statusKey": e.statusKey as Any, "subLabel": e.subLabel as Any,
-         "note": e.note as Any, "actor": ["name": e.actorName], "createdAt": FieldValue.serverTimestamp()]
+         "detail": e.detail as Any, "actor": ["name": e.actorName], "createdAt": FieldValue.serverTimestamp()]
     }
 
     static func decodeEvent(id: String, _ d: [String: Any]) -> IssueEvent? {
         guard let kind = IssueEvent.Kind(rawValue: d["type"] as? String ?? "") else { return nil }
         return IssueEvent(id: id, kind: kind, statusKey: d["statusKey"] as? String, subLabel: d["subLabel"] as? String,
-                          note: d["note"] as? String, actorName: (d["actor"] as? [String: Any])?["name"] as? String ?? "",
+                          detail: d["detail"] as? String,
+                          actorName: (d["actor"] as? [String: Any])?["name"] as? String ?? "",
                           at: date(d["createdAt"]) ?? .now)
     }
 }
@@ -530,15 +704,23 @@ import Observation
 
 @MainActor @Observable
 final class IssueStore {
+    enum StateFilter: Hashable { case all, active, resolved }
+    enum Layout: Hashable { case cards, list }
+
+    var isSignedIn = false
     var plantName = "Demo Plant"
+    var userName = "Demo (you)"
     var statuses: [StatusDefinition] = StatusCatalog.defaults
     var zones: [Zone] = StatusCatalog.defaultZones
     var issues: [Issue] = []
+
+    var todayOnly = false
+    var mineOnly = false
+    var selectedZone: String?
     var selectedPress: String?
-    var statusFilter: Set<String> = []
-    var showResolved = false
+    var stateFilter: StateFilter = .active
+    var layout: Layout = .cards
     var lastError: String?
-    let userName = "Floor Tech"
 
     private(set) var eventsCache: [String: [IssueEvent]] = [:]
     private var hydrationToken = 0
@@ -546,56 +728,55 @@ final class IssueStore {
 
     init(repository: IssueRepository) { self.repository = repository }
 
+    // MARK: Session
+
+    func openDemo() { isSignedIn = true }
+
+    func signInWithGoogle() {
+        // TODO: GoogleSignIn -> GoogleAuthProvider.credential -> Auth.auth().signIn(with:),
+        // then read users/{uid} for defaultPlantId and plants/{plantId}/members/{uid} for role.
+        isSignedIn = true
+    }
+
     func start() {
         repository.listenIssues { [weak self] issues in self?.issues = issues }
-        Task {
-            if let loaded = try? await repository.loadStatuses() { statuses = loaded }
-        }
+        Task { if let loaded = try? await repository.loadStatuses() { statuses = loaded } }
     }
 
     /// Call before pointing the store at another plant: cancels in-flight hydration.
     func resetForPlantSwitch() {
         hydrationToken += 1
         eventsCache = [:]
+        selectedZone = nil
         selectedPress = nil
-        statusFilter = []
         repository.stop()
     }
 
     // MARK: Reads
 
-    func status(_ key: String) -> StatusDefinition {
-        statuses.first { $0.key == key } ?? StatusCatalog.fallback
-    }
+    func status(_ key: String) -> StatusDefinition { statuses.first { $0.key == key } ?? StatusCatalog.fallback }
+    func zone(for press: String) -> String { zones.first { $0.presses.contains(press) }?.name ?? "" }
+    func openIssues(on press: String) -> [Issue] { issues.filter { $0.machine == press && $0.isOpen } }
 
-    func zone(for press: String) -> String {
-        zones.first { $0.presses.contains(press) }?.name ?? ""
-    }
-
-    func openIssues(on press: String) -> [Issue] {
-        issues.filter { $0.machineCode == press && $0.lifecycle.isOpen }
-    }
-
-    /// Floor tile colour = most urgent open status on that press.
+    /// Most urgent open status on a press (lowest order wins).
     func tileStatus(for press: String) -> StatusDefinition? {
         openIssues(on: press).map { status($0.statusKey) }.min { $0.order < $1.order }
     }
 
-    var counts: [String: Int] {
-        Dictionary(grouping: issues.filter { $0.lifecycle.isOpen || showResolved }, by: \.statusKey)
-            .mapValues(\.count)
+    func zoneSummary(_ zone: Zone) -> (status: StatusDefinition, count: Int)? {
+        let open = issues.filter { $0.isOpen && zone.presses.contains($0.machine) }
+        guard let top = open.map({ status($0.statusKey) }).min(by: { $0.order < $1.order }) else { return nil }
+        return (top, open.count)
     }
 
     var visibleIssues: [Issue] {
         issues.filter { i in
-            (showResolved || i.lifecycle.isOpen)
-                && (selectedPress == nil || i.machineCode == selectedPress)
-                && (statusFilter.isEmpty || statusFilter.contains(i.statusKey))
+            switch stateFilter { case .all: true; case .active: i.isOpen; case .resolved: !i.isOpen }
         }
-        .sorted {
-            let a = status($0.statusKey).order, b = status($1.statusKey).order
-            return a == b ? $0.lifecycle.openedAt > $1.lifecycle.openedAt : a < b
-        }
+        .filter { !todayOnly || Calendar.current.isDateInToday($0.createdAt) }
+        .filter { !mineOnly || $0.createdByName == userName }
+        .filter { selectedPress == nil || $0.machine == selectedPress }
+        .sorted { $0.createdAt > $1.createdAt }        // "Newest First"
     }
 
     func timeline(for issue: Issue) -> [IssueEvent] { eventsCache[issue.id] ?? issue.events }
@@ -610,51 +791,116 @@ final class IssueStore {
 
     // MARK: Writes (optimistic, then persisted)
 
-    func createIssue(press: String, statusKey: String, sub: String?, title: String, note: String, priority: Priority) {
-        let s = status(statusKey)
-        let issue = Issue(id: UUID().uuidString, pressId: press, machineCode: press, zone: zone(for: press),
-                          title: title, note: note, priority: priority,
-                          currentStatus: snapshot(s, sub: sub), lifecycle: Lifecycle())
-        persist(issue, IssueEvent(kind: .created, statusKey: statusKey, subLabel: sub, actorName: userName, at: .now),
-                isNew: true)
+    func logIssue(machine: String, statusKey: String?, note: String) {
+        let key = statusKey ?? "open"
+        let issue = Issue(id: UUID().uuidString, machine: machine, zone: zone(for: machine), note: note,
+                          statusKey: key, createdByName: userName)
+        persist(issue, .init(kind: .created, statusKey: key, actorName: userName, at: .now), isNew: true)
     }
 
-    func changeStatus(_ issue: Issue, to key: String, sub: String?, serial: String?) {
-        guard var updated = issues.first(where: { $0.id == issue.id }) else { return }
-        let s = status(key)
-        let wasOpen = updated.lifecycle.isOpen
-        updated.currentStatus = snapshot(s, sub: sub)
-        if s.closesIssue {
-            updated.lifecycle.isOpen = false
-            updated.lifecycle.resolvedAt = .now
-        } else if !wasOpen {
-            updated.lifecycle.isOpen = true
-            updated.lifecycle.resolvedAt = nil
-            updated.lifecycle.reopenedCount += 1
+    func changeStatus(_ issue: Issue, to key: String, sub: String?) {
+        guard var u = current(issue) else { return }
+        let wasOpen = u.isOpen
+        u.statusKey = key
+        u.subLabel = sub
+        u.workflowByStatus[key] = nil                     // new responder starts "Not started"
+        u.isOpen = !status(key).closesIssue
+        u.resolvedAt = u.isOpen ? nil : .now
+        let kind: IssueEvent.Kind = !u.isOpen ? .resolved : (wasOpen ? .statusChanged : .reopened)
+        persist(u, .init(kind: kind, statusKey: key, subLabel: sub, actorName: userName, at: .now))
+    }
+
+    /// Tap a step to move the responder there; tap the current step again to step back.
+    func setWorkflow(_ issue: Issue, _ step: WorkflowState) {
+        guard var u = current(issue) else { return }
+        let all = WorkflowState.allCases
+        if u.workflow == step, let i = all.firstIndex(of: step) {
+            u.workflowByStatus[u.statusKey] = i > 0 ? all[i - 1] : nil
+        } else {
+            u.workflowByStatus[u.statusKey] = step
         }
-        if let serial { updated.serialNumber = serial }
-        let kind: IssueEvent.Kind = s.closesIssue ? .resolved : (wasOpen ? .statusChanged : .reopened)
-        persist(updated, IssueEvent(kind: kind, statusKey: key, subLabel: sub, actorName: userName, at: .now),
-                isNew: false)
+        persist(u, .init(kind: .workflow, statusKey: u.statusKey, detail: u.workflow?.label ?? "Not started",
+                         actorName: userName, at: .now))
     }
 
-    func reopen(_ issue: Issue) { changeStatus(issue, to: "open", sub: "Re-opened", serial: nil) }
-
-    private func snapshot(_ s: StatusDefinition, sub: String?) -> StatusSnapshot {
-        StatusSnapshot(statusKey: s.key, subLabel: sub, label: s.label, colorHex: s.colorHex,
-                       enteredAt: .now, enteredByName: userName)
+    func toggleHot(_ issue: Issue) {
+        guard var u = current(issue) else { return }
+        u.isHot.toggle()
+        persist(u, .init(kind: .priority, detail: u.isHot ? "Marked high priority" : "Hot flag removed",
+                         actorName: userName, at: .now))
     }
 
-    private func persist(_ issue: Issue, _ event: IssueEvent, isNew: Bool) {
+    func updateNote(_ issue: Issue, _ note: String) {
+        guard var u = current(issue) else { return }
+        u.note = note
+        persist(u, .init(kind: .note, detail: note, actorName: userName, at: .now))
+    }
+
+    func attachPhoto(_ issue: Issue) {
+        // TODO: upload to Storage at plants/{plantId}/issues/{issueId}/..., then write attachments/{id}.
+        guard var u = current(issue) else { return }
+        u.photoCount += 1
+        persist(u, .init(kind: .photo, actorName: userName, at: .now))
+    }
+
+    func remindLater(_ issue: Issue, minutes: Double = 15) {
+        // TODO: schedule a UNUserNotificationCenter request so the alarm fires in the background.
+        guard let i = issues.firstIndex(where: { $0.id == issue.id }) else { return }
+        issues[i].reminderAt = issues[i].reminderAt == nil ? .now.addingTimeInterval(minutes * 60) : nil
+    }
+
+    private func current(_ issue: Issue) -> Issue? { issues.first { $0.id == issue.id } }
+
+    private func persist(_ issue: Issue, _ event: IssueEvent, isNew: Bool = false) {
         if let i = issues.firstIndex(where: { $0.id == issue.id }) { issues[i] = issue } else { issues.insert(issue, at: 0) }
         eventsCache[issue.id, default: issue.events].append(event)
+        let s = status(issue.statusKey)
         Task {
             do {
-                if isNew { try await repository.create(issue, event: event) }
-                else { try await repository.update(issue, event: event) }
+                if isNew { try await repository.create(issue, status: s, event: event) }
+                else { try await repository.update(issue, status: s, event: event) }
             } catch {
                 lastError = error.localizedDescription
             }
+        }
+    }
+}
+</script>
+<script type="text/x-swift" data-name="SignInView.swift">
+
+import SwiftUI
+
+struct SignInView: View {
+    @Environment(IssueStore.self) private var store
+
+    var body: some View {
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+            VStack(spacing: 16) {
+                Image(systemName: "gearshape.fill").font(.system(size: 40)).foregroundStyle(Theme.text)
+                (Text("AP ").foregroundStyle(Theme.text) + Text("TRACKER").foregroundStyle(Theme.accent))
+                    .font(Theme.display(30)).tracking(1)
+                Text("Sign in to log and track issues").font(Theme.body(14)).foregroundStyle(Theme.text2)
+                Button { store.signInWithGoogle() } label: {
+                    Label("Sign in with Google", systemImage: "g.circle.fill")
+                        .font(Theme.body(15, .semibold))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 18).padding(.vertical, 11)
+                        .background(.white, in: RoundedRectangle(cornerRadius: 6))
+                }
+                .padding(.top, 10)
+                Button { store.openDemo() } label: {
+                    Text("Open Demo Plant")
+                        .font(Theme.body(15, .bold))
+                        .foregroundStyle(Theme.text)
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                        .background(Theme.bg3, in: RoundedRectangle(cornerRadius: 10))
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border))
+                }
+            }
+            .padding(28)
+            .panel(18)
+            .padding(16)
         }
     }
 }
@@ -663,48 +909,94 @@ final class IssueStore {
 
 import SwiftUI
 
-/// Split map + issue log. Side by side on iPad, stacked on iPhone.
 struct RootView: View {
     @Environment(IssueStore.self) private var store
-    @Environment(\.horizontalSizeClass) private var hSize
-    @State private var showNew = false
-    @State private var mapExpanded = true
+    @State private var showLog = false
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if hSize == .regular {
-                    HStack(spacing: 0) {
-                        FloorMapView().frame(width: 380)
-                        Divider()
-                        IssueLogView()
-                    }
-                } else {
-                    VStack(spacing: 0) {
-                        if mapExpanded {
-                            FloorMapView().frame(maxHeight: 260)
-                            Divider()
-                        }
-                        IssueLogView()
-                    }
+        ZStack(alignment: .bottomTrailing) {
+            Theme.bg.ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    ScopeBar()
+                    FloorMapView()
+                    IssueLogView()
                 }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 110)
             }
-            .navigationTitle(store.plantName)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { withAnimation(.snappy) { mapExpanded.toggle() } } label: {
-                        Image(systemName: mapExpanded ? "map.fill" : "map")
-                    }
-                    .accessibilityLabel(mapExpanded ? "Hide floor map" : "Show floor map")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showNew = true } label: { Image(systemName: "plus.circle.fill").font(.title3) }
-                        .accessibilityLabel("New issue")
-                }
+            .safeAreaInset(edge: .top) { AppHeader() }
+
+            Button { showLog = true } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 26, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 60, height: 60)
+                    .background(Circle().fill(Theme.accent))
+                    .shadow(color: Theme.accent.opacity(0.55), radius: 16)
             }
-            .sheet(isPresented: $showNew) { NewIssueSheet(preselectedPress: store.selectedPress) }
+            .padding(20)
+            .accessibilityLabel("Log issue")
         }
+        .sheet(isPresented: $showLog) { LogIssueSheet(preselected: store.selectedPress) }
+    }
+}
+
+struct AppHeader: View {
+    @Environment(IssueStore.self) private var store
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "gearshape.fill")
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(Theme.accent, in: RoundedRectangle(cornerRadius: 8))
+            (Text("AP-").foregroundStyle(Theme.text) + Text("TRACKER").foregroundStyle(Theme.accent))
+                .font(Theme.display(18))
+            Spacer()
+            Menu {
+                Button("Export PDF", systemImage: "doc.richtext") {}
+                Button("Export Excel", systemImage: "tablecells") {}
+                Button("Press wiki", systemImage: "book") {}
+            } label: {
+                Label("Tools", systemImage: "wrench.and.screwdriver")
+                    .font(Theme.body(13, .semibold)).foregroundStyle(Theme.text)
+                    .padding(.horizontal, 12).padding(.vertical, 7).panel(10)
+            }
+            Menu {
+                Button("Demo Plant") {}
+                Button("Sign out", role: .destructive) { store.isSignedIn = false }
+            } label: {
+                Text(store.plantName).font(Theme.body(13, .semibold)).foregroundStyle(Theme.text)
+                    .padding(.horizontal, 12).padding(.vertical, 7)
+                    .background(Theme.bg3, in: Capsule())
+                    .overlay(Capsule().stroke(Theme.border))
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background(Theme.bg.opacity(0.96))
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 0.5) }
+    }
+}
+
+struct ScopeBar: View {
+    @Environment(IssueStore.self) private var store
+
+    var body: some View {
+        @Bindable var store = store
+        HStack(spacing: 8) {
+            Button { store.todayOnly.toggle() } label: {
+                Label("Today", systemImage: "calendar")
+                    .font(Theme.body(13, .semibold))
+                    .foregroundStyle(store.todayOnly ? Color.white : Theme.text)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(store.todayOnly ? Theme.accent : Theme.bg2, in: Capsule())
+                    .overlay(Capsule().stroke(Theme.border))
+            }
+            .buttonStyle(.plain)
+            Seg(options: [(false, "All Issues"), (true, "My Issues")], selection: $store.mineOnly)
+        }
+        .padding(.top, 8)
     }
 }
 </script>
@@ -714,74 +1006,105 @@ import SwiftUI
 
 struct FloorMapView: View {
     @Environment(IssueStore.self) private var store
-    private let columns = [GridItem(.adaptive(minimum: 62), spacing: 6)]
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 12, pinnedViews: .sectionHeaders) {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitle("FLOOR MAP")
+            FlowLayout(spacing: 8) {
                 ForEach(store.zones) { zone in
-                    Section {
-                        LazyVGrid(columns: columns, spacing: 6) {
-                            ForEach(zone.presses, id: \.self) { press in
-                                PressTile(press: press,
-                                          status: store.tileStatus(for: press),
-                                          count: store.openIssues(on: press).count,
-                                          isSelected: store.selectedPress == press)
-                                    .onTapGesture {
-                                        withAnimation(.snappy) {
-                                            store.selectedPress = store.selectedPress == press ? nil : press
-                                        }
-                                    }
-                            }
+                    let on = store.selectedZone == zone.name
+                    let hot = store.zoneSummary(zone)?.status
+                    Button {
+                        withAnimation(.snappy) {
+                            store.selectedZone = on ? nil : zone.name
+                            store.selectedPress = nil
                         }
-                    } header: {
-                        Text(zone.name)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, 4)
-                            .background(Color(.secondarySystemBackground))
+                    } label: {
+                        HStack(spacing: 5) {
+                            if let hot, !on { Circle().fill(hot.color).frame(width: 6, height: 6) }
+                            Text(zone.name)
+                            if on { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)) }
+                        }
+                        .font(Theme.display(14))
+                        .foregroundStyle(on ? Color.white : Theme.text)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(on ? Theme.accent : Theme.bg2, in: RoundedRectangle(cornerRadius: 8))
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(on ? Theme.accent : Theme.border))
                     }
+                    .buttonStyle(.plain)
                 }
             }
-            .padding(12)
+            if let name = store.selectedZone, let zone = store.zones.first(where: { $0.name == name }) {
+                ZonePanel(zone: zone).transition(.opacity.combined(with: .move(edge: .top)))
+            }
         }
-        .background(Color(.secondarySystemBackground))
+    }
+}
+
+struct ZonePanel: View {
+    @Environment(IssueStore.self) private var store
+    let zone: Zone
+    private let columns = [GridItem(.adaptive(minimum: 46), spacing: 6)]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Text(zone.name.uppercased()).font(Theme.display(17)).foregroundStyle(Theme.text)
+                if let sum = store.zoneSummary(zone) {
+                    Text("\(sum.count) \(sum.status.icon) \(sum.status.label)")
+                        .font(Theme.mono(11)).foregroundStyle(sum.status.color)
+                        .padding(.horizontal, 7).padding(.vertical, 2)
+                        .background(sum.status.color.opacity(0.14), in: Capsule())
+                        .overlay(Capsule().stroke(sum.status.color.opacity(0.5)))
+                } else {
+                    Text("ALL CLEAR").font(Theme.mono(11)).foregroundStyle(Color(hex: "#22c55e"))
+                }
+            }
+            Rectangle().fill(Theme.accent).frame(height: 2)
+            LazyVGrid(columns: columns, spacing: 6) {
+                ForEach(zone.presses, id: \.self) { press in
+                    PressTile(press: press,
+                              status: store.tileStatus(for: press),
+                              isHot: store.openIssues(on: press).contains(where: \.isHot),
+                              isSelected: store.selectedPress == press)
+                        .onTapGesture {
+                            withAnimation(.snappy) { store.selectedPress = store.selectedPress == press ? nil : press }
+                        }
+                }
+            }
+        }
+        .padding(12)
+        .panel()
     }
 }
 
 struct PressTile: View {
     let press: String
     let status: StatusDefinition?
-    let count: Int
+    let isHot: Bool
     let isSelected: Bool
 
     var body: some View {
-        VStack(spacing: 2) {
-            Text(press)
-                .font(.system(size: 11, weight: .bold, design: .rounded))
-                .lineLimit(1).minimumScaleFactor(0.7)
-            Text(status?.icon ?? " ").font(.system(size: 12))
-        }
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .background(RoundedRectangle(cornerRadius: 8)
-            .fill(status?.color.opacity(0.22) ?? Color(.systemBackground)))
-        .overlay(RoundedRectangle(cornerRadius: 8)
-            .stroke(isSelected ? Color.primary : (status?.color ?? Color.gray.opacity(0.3)),
-                    lineWidth: isSelected ? 2.5 : 1))
-        .overlay(alignment: .topTrailing) {
-            if count > 1 {
-                Text("\(count)")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(.white)
-                    .padding(4)
-                    .background(Circle().fill(status?.color ?? .gray))
-                    .offset(x: 4, y: -4)
+        Text(press)
+            .font(Theme.body(12, .semibold))
+            .foregroundStyle(status?.color ?? Theme.text)
+            .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity, minHeight: 38)
+            .background(Theme.bg, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8)
+                .stroke(isSelected ? Theme.accent : (status?.color ?? Theme.border), lineWidth: isSelected ? 2 : 1))
+            .overlay(alignment: .bottom) {
+                if let status { Capsule().fill(status.color).frame(width: 22, height: 3).padding(.bottom, 4) }
             }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(press), \(status?.label ?? "no open issues")")
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+            .overlay(alignment: .topTrailing) {
+                if isHot {
+                    Image(systemName: "flame.fill").font(.system(size: 8)).foregroundStyle(.white)
+                        .padding(3).background(Circle().fill(Color(hex: "#dc2626"))).offset(x: 4, y: -4)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(press), \(status?.label ?? "clear")\(isHot ? ", high priority" : "")")
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
 </script>
@@ -791,101 +1114,74 @@ import SwiftUI
 
 struct IssueLogView: View {
     @Environment(IssueStore.self) private var store
-    @State private var expanded: Set<String> = []
-    @State private var statusTarget: Issue?
-    @State private var resolveTarget: Issue?
-
-    var body: some View {
-        VStack(spacing: 0) {
-            FilterBar()
-            List {
-                if store.visibleIssues.isEmpty {
-                    ContentUnavailableView("No issues", systemImage: "checkmark.seal",
-                        description: Text(store.selectedPress.map { "\($0) is clear." } ?? "The floor is clear."))
-                        .listRowSeparator(.hidden)
-                }
-                ForEach(store.visibleIssues) { issue in
-                    IssueCard(issue: issue, isExpanded: expanded.contains(issue.id))
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            withAnimation(.snappy) { _ = expanded.formSymmetricDifference([issue.id]) }
-                            Task { await store.hydrateEvents(for: issue) }
-                        }
-                        // Swipe right: route to a new status. Swipe left: resolve / reopen.
-                        .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                            Button { statusTarget = issue } label: {
-                                Label("Status", systemImage: "arrow.triangle.branch")
-                            }
-                            .tint(.indigo)
-                        }
-                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                            if issue.lifecycle.isOpen {
-                                Button { resolveTarget = issue } label: { Label("Resolve", systemImage: "checkmark") }
-                                    .tint(.green)
-                            } else {
-                                Button { store.reopen(issue) } label: {
-                                    Label("Reopen", systemImage: "arrow.uturn.backward")
-                                }
-                                .tint(.red)
-                            }
-                        }
-                }
-            }
-            .listStyle(.plain)
-        }
-        .sheet(item: $statusTarget) { StatusPickerSheet(issue: $0, mode: .change) }
-        .sheet(item: $resolveTarget) { StatusPickerSheet(issue: $0, mode: .resolve) }
-    }
-}
-
-struct FilterBar: View {
-    @Environment(IssueStore.self) private var store
 
     var body: some View {
         @Bindable var store = store
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                if let press = store.selectedPress {
-                    Chip(label: press, systemImage: "xmark.circle.fill", color: .gray, isOn: true) {
-                        store.selectedPress = nil
-                    }
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Text("ISSUE LOG").font(Theme.display(20)).foregroundStyle(Theme.text)
+                Text("\(store.visibleIssues.count) issues")
+                    .font(Theme.mono(12)).foregroundStyle(Theme.text2)
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(Theme.bg3, in: Capsule())
+                Spacer()
+                Menu {
+                    Button("Export PDF", systemImage: "doc.richtext") {}
+                    Button("Export Excel", systemImage: "tablecells") {}
+                } label: {
+                    Image(systemName: "ellipsis").foregroundStyle(Theme.text)
+                        .frame(width: 38, height: 32).panel(10)
                 }
-                ForEach(store.statuses.filter { store.counts[$0.key, default: 0] > 0 }) { s in
-                    Chip(label: "\(s.icon) \(s.shortLabel) \(store.counts[s.key, default: 0])",
-                         color: s.color, isOn: store.statusFilter.contains(s.key)) {
-                        _ = store.statusFilter.formSymmetricDifference([s.key])
-                    }
-                }
-                Toggle("Resolved", isOn: $store.showResolved)
-                    .toggleStyle(.button)
-                    .font(.caption)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            HStack(spacing: 10) {
+                Seg(options: [(IssueStore.Layout.cards, "Cards"), (.list, "List")], selection: $store.layout)
+                    .frame(maxWidth: 150)
+                Spacer(minLength: 0)
+                Seg(options: [(IssueStore.StateFilter.all, "All"), (.active, "Active"), (.resolved, "Resolved")],
+                    selection: $store.stateFilter)
+                    .frame(maxWidth: 210)
+            }
+            if let press = store.selectedPress {
+                Button { store.selectedPress = nil } label: {
+                    Label("\(press)", systemImage: "xmark.circle.fill")
+                        .font(Theme.mono(13)).foregroundStyle(Theme.accent)
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(Theme.accent.opacity(0.12), in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+
+            if store.visibleIssues.isEmpty {
+                ContentUnavailableView("Nothing here", systemImage: "checkmark.seal",
+                                       description: Text(store.selectedPress.map { "\($0) is clear." } ?? "The floor is clear."))
+                    .foregroundStyle(Theme.text2)
+            }
+            LazyVStack(spacing: 12) {
+                ForEach(store.visibleIssues) { issue in
+                    if store.layout == .cards { SwipeableIssueCard(issue: issue) } else { IssueRow(issue: issue) }
+                }
+            }
         }
     }
 }
 
-struct Chip: View {
-    let label: String
-    var systemImage: String? = nil
-    let color: Color
-    let isOn: Bool
-    let action: () -> Void
+/// Compact "List" layout.
+struct IssueRow: View {
+    @Environment(IssueStore.self) private var store
+    let issue: Issue
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                Text(label)
-                if let systemImage { Image(systemName: systemImage) }
-            }
-            .font(.caption.weight(.semibold))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(Capsule().fill(isOn ? color : color.opacity(0.12)))
-            .foregroundStyle(isOn ? Color.white : color)
+        let s = store.status(issue.statusKey)
+        HStack(spacing: 10) {
+            RoundedRectangle(cornerRadius: 2).fill(s.color).frame(width: 4, height: 34)
+            Text(issue.machine).font(Theme.mono(15)).foregroundStyle(Theme.accent)
+            Text(issue.note).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+            Spacer(minLength: 4)
+            Text(s.icon)
+            Text(issue.createdAt, format: .dateTime.hour().minute()).font(Theme.mono(12)).foregroundStyle(Theme.text2)
         }
-        .buttonStyle(.plain)
+        .padding(10)
+        .panel(10)
     }
 }
 </script>
@@ -893,55 +1189,192 @@ struct Chip: View {
 
 import SwiftUI
 
+/// Card + swipe gestures, as on the web:
+/// swipe LEFT opens the status panel under the card, swipe RIGHT opens quick actions.
+struct SwipeableIssueCard: View {
+    enum Reveal { case status, quick }
+    @Environment(IssueStore.self) private var store
+    let issue: Issue
+    @State private var dragX: CGFloat = 0
+    @State private var reveal: Reveal?
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(spacing: 8) {
+            if reveal == .quick {
+                QuickActionsPanel(issue: issue) { close() }
+                    .transition(.move(edge: .leading).combined(with: .opacity))
+            } else {
+                IssueCard(issue: issue, expanded: $expanded)
+                    .offset(x: dragX)
+                    .background(alignment: dragX < 0 ? .trailing : .leading) {
+                        RoundedRectangle(cornerRadius: 14)
+                            .fill(dragX < 0 ? Theme.accent : Theme.teal)
+                            .frame(width: abs(dragX) + 14)
+                            .opacity(min(1, abs(dragX) / 50))
+                    }
+            }
+            if reveal == .status {
+                StatusPanel(issue: issue) { close() }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 14)
+                .onChanged { v in
+                    guard abs(v.translation.width) > abs(v.translation.height) else { return }
+                    dragX = max(-80, min(80, v.translation.width))
+                }
+                .onEnded { v in
+                    let dx = v.translation.width
+                    let horizontal = abs(dx) > abs(v.translation.height)
+                    withAnimation(.snappy) {
+                        dragX = 0
+                        guard horizontal, abs(dx) > 25 else { return }
+                        if reveal != nil { reveal = nil } else { reveal = dx < 0 ? .status : .quick }
+                    }
+                    if horizontal, abs(dx) > 25 { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+                }
+        )
+        .accessibilityAction(named: "Change status") { withAnimation { reveal = .status } }
+        .accessibilityAction(named: "Quick actions") { withAnimation { reveal = .quick } }
+    }
+
+    private func close() { withAnimation(.snappy) { reveal = nil } }
+}
+
 struct IssueCard: View {
     @Environment(IssueStore.self) private var store
     let issue: Issue
-    let isExpanded: Bool
+    @Binding var expanded: Bool
 
     var body: some View {
         let s = store.status(issue.statusKey)
-        HStack(alignment: .top, spacing: 10) {
-            RoundedRectangle(cornerRadius: 2).fill(s.color).frame(width: 4)
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Text(issue.machineCode).font(.headline.monospaced())
-                    StatusBadge(status: s, sub: issue.currentStatus.subLabel)
-                    Spacer(minLength: 4)
-                    if issue.priority == .high {
-                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
-                    }
-                    Text(issue.lifecycle.openedAt, style: .relative)
-                        .font(.caption).foregroundStyle(.secondary)
+        let shift = Shift.at(issue.createdAt)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                MachineChip(machine: issue.machine)
+                StatusTag(status: s)
+                if issue.isHot { Image(systemName: "flame.fill").foregroundStyle(Color(hex: "#ef4444")) }
+                if let r = issue.reminderAt, r > .now {
+                    Label { Text(r, style: .timer) } icon: { Image(systemName: "timer") }
+                        .font(Theme.mono(11)).foregroundStyle(Theme.teal)
                 }
-                Text(issue.title).font(.subheadline.weight(.semibold))
-                if !issue.note.isEmpty {
-                    Text(issue.note).font(.subheadline).foregroundStyle(.secondary)
-                        .lineLimit(isExpanded ? nil : 2)
+                Spacer()
+                Button {
+                    withAnimation(.snappy) { expanded.toggle() }
+                    Task { await store.hydrateEvents(for: issue) }
+                } label: {
+                    Image(systemName: "chevron.down")
+                        .rotationEffect(.degrees(expanded ? 180 : 0))
+                        .foregroundStyle(Theme.text2)
+                        .frame(width: 32, height: 32)
                 }
-                if let serial = issue.serialNumber {
-                    Label(serial, systemImage: "barcode").font(.caption)
-                }
-                if isExpanded {
-                    IssueTimeline(events: store.timeline(for: issue)).padding(.top, 4)
+                .accessibilityLabel(expanded ? "Hide history" : "Show history")
+            }
+            Text(issue.note)
+                .font(Theme.body(17, .bold)).foregroundStyle(Theme.text)
+                .lineLimit(expanded ? nil : 1)
+            HStack(spacing: 8) {
+                Text(issue.createdAt, format: .dateTime.month(.abbreviated).day().year().hour().minute())
+                    .font(Theme.mono(13)).foregroundStyle(Theme.text2)
+                Text(shift.shortLabel)
+                    .font(Theme.mono(11)).foregroundStyle(Color(hex: shift.colorHex))
+                    .padding(.horizontal, 5).padding(.vertical, 1)
+                    .background(Color(hex: shift.colorHex).opacity(0.18), in: RoundedRectangle(cornerRadius: 4))
+                if issue.photoCount > 0 {
+                    Label("\(issue.photoCount)", systemImage: "photo").font(Theme.mono(12)).foregroundStyle(Theme.text2)
                 }
             }
+            (Text("Created by ").foregroundStyle(Theme.text2) + Text(issue.createdByName).foregroundStyle(Theme.text))
+                .font(Theme.body(14))
+            Rectangle().fill(Theme.border).frame(height: 0.5).padding(.vertical, 2)
+            if issue.isOpen {
+                WorkflowPanel(issue: issue, status: s)
+            } else {
+                Label(issue.subLabel ?? "Resolved", systemImage: "checkmark.circle.fill")
+                    .font(Theme.body(14, .semibold)).foregroundStyle(s.color)
+            }
+            if expanded {
+                IssueTimeline(events: store.timeline(for: issue)).padding(.top, 4)
+            }
         }
-        .padding(.vertical, 6)
-        .opacity(issue.lifecycle.isOpen ? 1 : 0.6)
+        .padding(14)
+        .panel()
+        .opacity(issue.isOpen ? 1 : 0.7)
     }
 }
 
-struct StatusBadge: View {
+struct MachineChip: View {
+    let machine: String
+    var body: some View {
+        Text(machine)
+            .font(Theme.mono(17)).foregroundStyle(Theme.accent)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background(Theme.bg3, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border))
+    }
+}
+
+struct StatusTag: View {
     let status: StatusDefinition
-    let sub: String?
+    var body: some View {
+        Text(status.label.uppercased())
+            .font(Theme.display(12)).tracking(0.5)
+            .foregroundStyle(status.color)
+            .padding(.horizontal, 7).padding(.vertical, 2)
+            .background(status.color.opacity(0.1), in: RoundedRectangle(cornerRadius: 4))
+            .overlay(RoundedRectangle(cornerRadius: 4).stroke(status.color.opacity(0.6)))
+    }
+}
+
+/// Called -> Accepted -> Working -> Done for the team the issue is routed to.
+struct WorkflowPanel: View {
+    @Environment(IssueStore.self) private var store
+    let issue: Issue
+    let status: StatusDefinition
 
     var body: some View {
-        Text("\(status.icon) \(sub ?? status.shortLabel)")
-            .font(.caption2.weight(.semibold))
-            .lineLimit(1)
-            .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(Capsule().fill(status.color.opacity(0.18)))
-            .foregroundStyle(status.color)
+        let current = issue.workflow
+        let idx = current.flatMap { WorkflowState.allCases.firstIndex(of: $0) } ?? -1
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("\(status.icon) \(status.label.uppercased())")
+                    .font(Theme.display(14)).foregroundStyle(status.color)
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(status.color.opacity(0.14), in: Capsule())
+                Spacer()
+                Text(current?.label ?? "Not started")
+                    .font(Theme.body(12)).foregroundStyle(Theme.text2)
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .overlay(Capsule().stroke(Theme.border))
+            }
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(Array(WorkflowState.allCases.enumerated()), id: \.element) { i, step in
+                    if i > 0 {
+                        Rectangle().fill(i <= idx ? status.color : Theme.border)
+                            .frame(height: 2).padding(.top, 16)
+                    }
+                    Button { store.setWorkflow(issue, step) } label: {
+                        VStack(spacing: 4) {
+                            Text(step.icon)
+                                .frame(width: 32, height: 32)
+                                .background(Circle().fill(i <= idx ? status.color.opacity(0.3) : Theme.bg3))
+                                .overlay(Circle().stroke(i == idx ? status.color : Theme.border, lineWidth: i == idx ? 2 : 1))
+                            Text(step.label).font(Theme.body(10)).foregroundStyle(i <= idx ? Theme.text : Theme.text2)
+                        }
+                        .fixedSize()
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(step.label)\(i == idx ? ", current" : "")")
+                }
+            }
+        }
+        .padding(12)
+        .background(status.color.opacity(0.06))
+        .overlay(alignment: .leading) { Rectangle().fill(status.color).frame(width: 3) }
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border))
     }
 }
 
@@ -951,14 +1384,15 @@ struct IssueTimeline: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            SectionTitle("HISTORY")
             ForEach(events.sorted { $0.at > $1.at }) { e in
                 let s = store.status(e.statusKey ?? "open")
                 HStack(alignment: .top, spacing: 8) {
                     Circle().fill(s.color).frame(width: 8, height: 8).padding(.top, 5)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(e.summary(statusLabel: s.label)).font(.caption.weight(.semibold))
+                        Text(e.summary(statusLabel: s.label)).font(Theme.body(13, .semibold)).foregroundStyle(Theme.text)
                         Text("\(e.actorName) · \(e.at.formatted(date: .omitted, time: .shortened))")
-                            .font(.caption2).foregroundStyle(.secondary)
+                            .font(Theme.mono(11)).foregroundStyle(Theme.text2)
                     }
                 }
             }
@@ -966,158 +1400,345 @@ struct IssueTimeline: View {
     }
 }
 </script>
-<script type="text/x-swift" data-name="StatusPickerSheet.swift">
-
-import SwiftUI
-
-struct StatusPickerSheet: View {
-    enum Mode { case change, resolve }
-
-    @Environment(IssueStore.self) private var store
-    @Environment(\.dismiss) private var dismiss
-    let issue: Issue
-    let mode: Mode
-    @State private var selectedKey: String?
-    @State private var sub: String?
-    @State private var serial = ""
-
-    private var choices: [StatusDefinition] {
-        store.statuses.filter { !$0.closesIssue && $0.key != issue.statusKey }
-    }
-    private var selected: StatusDefinition? {
-        (selectedKey ?? (mode == .resolve ? "resolved" : nil)).map { store.status($0) }
-    }
-    private var canSave: Bool {
-        guard let selected else { return false }
-        return !selected.requiresSerialNumber || !serial.trimmingCharacters(in: .whitespaces).isEmpty
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                if mode == .change {
-                    Section("Route to") {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], spacing: 8) {
-                            ForEach(choices) { s in
-                                Button { selectedKey = s.key; sub = nil } label: {
-                                    VStack(spacing: 4) {
-                                        Text(s.icon).font(.title2)
-                                        Text(s.shortLabel).font(.caption.weight(.semibold)).lineLimit(1)
-                                    }
-                                    .frame(maxWidth: .infinity, minHeight: 64)
-                                    .background(RoundedRectangle(cornerRadius: 10)
-                                        .fill(s.color.opacity(selectedKey == s.key ? 0.9 : 0.15)))
-                                    .foregroundStyle(selectedKey == s.key ? Color.white : Color.primary)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                }
-                if let selected {
-                    Section(mode == .resolve ? "Resolution" : "Reason") {
-                        Picker("Detail", selection: $sub) {
-                            Text("None").tag(String?.none)
-                            ForEach(selected.subs, id: \.self) { Text($0).tag(Optional($0)) }
-                        }
-                        .pickerStyle(.inline)
-                        .labelsHidden()
-                    }
-                    if selected.requiresSerialNumber {
-                        Section("Serial number (required)") {
-                            TextField("Scan or type serial", text: $serial)
-                                .textInputAutocapitalization(.characters)
-                        }
-                    }
-                }
-            }
-            .navigationTitle(mode == .resolve ? "Resolve \(issue.machineCode)" : "Update \(issue.machineCode)")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(!canSave) }
-            }
-        }
-        .presentationDetents([.medium, .large])
-    }
-
-    private func save() {
-        guard let selected else { return }
-        store.changeStatus(issue, to: selected.key, sub: sub, serial: serial.isEmpty ? nil : serial)
-        dismiss()
-    }
-}
-</script>
-<script type="text/x-swift" data-name="NewIssueSheet.swift">
+<script type="text/x-swift" data-name="SwipePanels.swift">
 
 import SwiftUI
 import PhotosUI
 
-struct NewIssueSheet: View {
+/// Status grid shared by the swipe panel and the Log Issue sheet.
+struct StatusGrid: View {
+    let title: String
+    let statuses: [StatusDefinition]
+    let current: String?
+    var columns = 5
+    let onPick: (StatusDefinition) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack { SectionTitle(title); Rectangle().fill(Theme.border).frame(height: 0.5) }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 6) {
+                ForEach(statuses) { s in
+                    let on = current == s.key
+                    Button { onPick(s) } label: {
+                        VStack(spacing: 4) {
+                            Text(s.icon).font(.system(size: 24))
+                            Text(s.compactLabel).font(Theme.body(10, .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                        }
+                        .foregroundStyle(s.color)
+                        .frame(maxWidth: .infinity, minHeight: 66)
+                        .background(on ? s.color.opacity(0.16) : Theme.bg3, in: RoundedRectangle(cornerRadius: 10))
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? s.color : Color.clear, lineWidth: 2))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(s.label)
+                }
+            }
+        }
+    }
+}
+
+/// Swipe-left panel: pick a team or situation, then a reason.
+struct StatusPanel: View {
+    @Environment(IssueStore.self) private var store
+    let issue: Issue
+    let close: () -> Void
+    @State private var picked: StatusDefinition?
+    @State private var searching = false
+    @State private var query = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let picked {
+                HStack {
+                    Button { withAnimation { self.picked = nil } } label: { Image(systemName: "chevron.left") }
+                        .foregroundStyle(Theme.text2)
+                    Text("\(picked.icon) \(picked.label)").font(Theme.display(17)).foregroundStyle(picked.color)
+                    Spacer()
+                }
+                FlowLayout(spacing: 8) {
+                    ForEach(picked.subs, id: \.self) { sub in
+                        Button(sub) { apply(picked, sub) }
+                            .font(Theme.body(13, .semibold))
+                            .foregroundStyle(picked.color)
+                            .padding(.horizontal, 12).padding(.vertical, 8)
+                            .background(picked.color.opacity(0.12), in: Capsule())
+                            .overlay(Capsule().stroke(picked.color.opacity(0.5)))
+                    }
+                }
+                Button("Apply without a reason") { apply(picked, nil) }
+                    .font(Theme.body(13)).foregroundStyle(Theme.text2)
+            } else if searching {
+                TextField("Search reasons", text: $query)
+                    .padding(10).panel(10)
+                let matches = store.statuses.flatMap { s in
+                    s.subs.filter { query.isEmpty || $0.localizedCaseInsensitiveContains(query) }.map { (s, $0) }
+                }
+                ForEach(Array(matches.prefix(10).enumerated()), id: \.offset) { _, m in
+                    Button { apply(m.0, m.1) } label: {
+                        HStack {
+                            Text(m.0.icon)
+                            Text(m.1).font(Theme.body(14)).foregroundStyle(Theme.text)
+                            Spacer()
+                            Text(m.0.shortLabel).font(Theme.mono(11)).foregroundStyle(m.0.color)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            } else {
+                StatusGrid(title: "TEAM / ROLE", statuses: store.statuses.filter { $0.group == .role },
+                           current: issue.statusKey, onPick: pick)
+                StatusGrid(title: "SITUATION", statuses: store.statuses.filter { $0.group == .situation },
+                           current: issue.statusKey, onPick: pick)
+                Button { searching = true } label: {
+                    Label("Search", systemImage: "magnifyingglass")
+                        .font(Theme.body(13)).foregroundStyle(Theme.text)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(Theme.bg, in: RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(12)
+        .panel()
+    }
+
+    private func pick(_ s: StatusDefinition) {
+        if s.subs.isEmpty { apply(s, nil) } else { withAnimation(.snappy) { picked = s } }
+    }
+
+    private func apply(_ s: StatusDefinition, _ sub: String?) {
+        store.changeStatus(issue, to: s.key, sub: sub)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        close()
+    }
+}
+
+/// Swipe-right panel: Take Photo, Choose Photo, Edit Note, Timer, High Priority, More.
+struct QuickActionsPanel: View {
+    @Environment(IssueStore.self) private var store
+    let issue: Issue
+    let close: () -> Void
+    @State private var photo: PhotosPickerItem?
+    @State private var showCamera = false
+    @State private var editingNote = false
+
+    var body: some View {
+        let s = store.status(issue.statusKey)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                MachineChip(machine: issue.machine)
+                Text("\(s.icon) \(s.label.uppercased())").font(Theme.display(12)).foregroundStyle(s.color)
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(s.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
+                Spacer()
+                SectionTitle("QUICK ACTIONS")
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                QuickTile(icon: "camera.fill", label: "Take Photo", tint: Theme.teal) { showCamera = true }
+                PhotosPicker(selection: $photo, matching: .images) {
+                    QuickTileLabel(icon: "photo.on.rectangle", label: "Choose Photo", tint: Color(hex: "#38bdf8"))
+                }
+                QuickTile(icon: "square.and.pencil", label: "Edit Note", tint: Color(hex: "#60a5fa")) { editingNote = true }
+                QuickTile(icon: "timer", label: issue.reminderAt == nil ? "Timer" : "Stop Timer",
+                          tint: Color(hex: "#818cf8"), active: issue.reminderAt != nil) {
+                    store.remindLater(issue); close()
+                }
+                QuickTile(icon: "flame.fill", label: issue.isHot ? "Remove Hot" : "High Priority",
+                          tint: Color(hex: "#ef4444"), active: issue.isHot) {
+                    store.toggleHot(issue); close()
+                }
+                QuickTile(icon: "ellipsis", label: "More", tint: Theme.text2, dashed: true) { close() }
+            }
+        }
+        .padding(14)
+        .panel()
+        .overlay(alignment: .leading) { Rectangle().fill(Theme.teal).frame(width: 3).padding(.vertical, 14) }
+        .onChange(of: photo) { if photo != nil { store.attachPhoto(issue); close() } }
+        .fullScreenCover(isPresented: $showCamera) {
+            CameraPicker { _ in store.attachPhoto(issue); close() }.ignoresSafeArea()
+        }
+        .sheet(isPresented: $editingNote) { NoteEditor(issue: issue) }
+    }
+}
+
+struct QuickTile: View {
+    let icon: String
+    let label: String
+    let tint: Color
+    var active = false
+    var dashed = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            QuickTileLabel(icon: icon, label: label, tint: tint, active: active, dashed: dashed)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct QuickTileLabel: View {
+    let icon: String
+    let label: String
+    let tint: Color
+    var active = false
+    var dashed = false
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 22, weight: .semibold)).foregroundStyle(tint)
+                .frame(width: 50, height: 50)
+                .background(Theme.bg3, in: RoundedRectangle(cornerRadius: 14))
+            Text(label).font(Theme.body(13, .bold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, minHeight: 96)
+        .background(RoundedRectangle(cornerRadius: 12).fill(active ? tint.opacity(0.18) : Theme.bg2))
+        .overlay(RoundedRectangle(cornerRadius: 12)
+            .stroke(dashed ? Theme.border : tint.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: dashed ? [4] : [])))
+    }
+}
+
+struct NoteEditor: View {
     @Environment(IssueStore.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @State private var press: String
-    @State private var statusKey = "open"
-    @State private var sub: String?
-    @State private var title = ""
+    let issue: Issue
+    @State private var text = ""
+
+    var body: some View {
+        NavigationStack {
+            TextEditor(text: $text)
+                .scrollContentBackground(.hidden)
+                .padding(10).panel().padding()
+                .background(Theme.bg)
+                .navigationTitle("Edit note — \(issue.machine)")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save") { store.updateNote(issue, text); dismiss() }
+                            .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+        }
+        .onAppear { text = issue.note }
+        .presentationDetents([.medium])
+    }
+}
+
+/// Camera capture (add NSCameraUsageDescription to Info.plist).
+struct CameraPicker: UIViewControllerRepresentable {
+    let onImage: (UIImage) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let p = UIImagePickerController()
+        p.sourceType = UIImagePickerController.isSourceTypeAvailable(.camera) ? .camera : .photoLibrary
+        p.delegate = context.coordinator
+        return p
+    }
+    func updateUIViewController(_ vc: UIImagePickerController, context: Context) {}
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let parent: CameraPicker
+        init(_ parent: CameraPicker) { self.parent = parent }
+        func imagePickerController(_ picker: UIImagePickerController,
+                                   didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            if let img = info[.originalImage] as? UIImage { parent.onImage(img) }
+            parent.dismiss()
+        }
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { parent.dismiss() }
+    }
+}
+</script>
+<script type="text/x-swift" data-name="LogIssueSheet.swift">
+
+import SwiftUI
+import PhotosUI
+
+struct LogIssueSheet: View {
+    @Environment(IssueStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var machine: String
     @State private var note = ""
-    @State private var priority: Priority = .medium
+    @State private var statusKey: String?
     @State private var photo: PhotosPickerItem?
 
-    init(preselectedPress: String?) {
-        _press = State(initialValue: preselectedPress ?? "")
+    init(preselected: String?) { _machine = State(initialValue: preselected ?? "") }
+
+    private var canSave: Bool {
+        !machine.isEmpty && !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Machine") {
-                    Picker("Press", selection: $press) {
-                        Text("Select…").tag("")
-                        ForEach(store.zones) { zone in
-                            Section(zone.name) {
-                                ForEach(zone.presses, id: \.self) { Text($0).tag($0) }
-                            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    SectionTitle("PRESS")
+                    Menu {
+                        ForEach(store.zones) { z in
+                            Section(z.name) { ForEach(z.presses, id: \.self) { p in Button(p) { machine = p } } }
                         }
+                    } label: {
+                        HStack {
+                            Text(machine.isEmpty ? "Select a press" : machine)
+                                .font(machine.isEmpty ? Theme.body(16, .semibold) : Theme.mono(17))
+                                .foregroundStyle(machine.isEmpty ? Theme.text : Theme.accent)
+                            Spacer()
+                            Image(systemName: "chevron.down").foregroundStyle(Theme.text2)
+                        }
+                        .padding(14).panel(10)
                     }
-                }
-                Section("Status") {
-                    Picker("Category", selection: $statusKey) {
-                        ForEach(store.statuses.filter { !$0.closesIssue }) { Text("\($0.icon) \($0.label)").tag($0.key) }
-                    }
-                    Picker("Reason", selection: $sub) {
-                        Text("None").tag(String?.none)
-                        ForEach(store.status(statusKey).subs, id: \.self) { Text($0).tag(Optional($0)) }
-                    }
-                }
-                Section("Details") {
-                    TextField("Title, e.g. Robot crashed", text: $title)
-                    TextField("Notes", text: $note, axis: .vertical).lineLimit(3...6)
-                    Picker("Priority", selection: $priority) {
-                        ForEach(Priority.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    // TODO: upload to Storage at plants/{plantId}/issues/{issueId}/..., then write attachments/{id}
+
+                    SectionTitle("WHAT HAPPENED?")
+                    TextField("Example: Hydraulic leak at press startup", text: $note, axis: .vertical)
+                        .font(Theme.body(16)).lineLimit(3...6)
+                        .padding(14).panel(10)
+
+                    SectionTitle("PHOTOS (optional)")
                     PhotosPicker(selection: $photo, matching: .images) {
-                        Label(photo == nil ? "Attach photo" : "Photo attached", systemImage: "camera")
+                        Label(photo == nil ? "Add Photo" : "Photo added", systemImage: photo == nil ? "plus" : "checkmark")
+                            .font(Theme.body(15, .semibold)).foregroundStyle(Theme.accent)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(Theme.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.accent.opacity(0.4)))
                     }
+
+                    HStack {
+                        SectionTitle("STATUS (optional, defaults to Open)")
+                        Spacer()
+                        if statusKey != nil { Button("Clear") { statusKey = nil }.font(Theme.body(13)) }
+                    }
+                    StatusGrid(title: "TEAM / ROLE", statuses: store.statuses.filter { $0.group == .role },
+                               current: statusKey, columns: 4) { statusKey = $0.key }
+                        .padding(12).panel()
+                    StatusGrid(title: "SITUATION", statuses: store.statuses.filter { $0.group == .situation },
+                               current: statusKey, columns: 4) { statusKey = $0.key }
+                        .padding(12).panel()
                 }
+                .padding(16)
             }
-            .onChange(of: statusKey) { sub = nil }
-            .navigationTitle("New issue")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        store.createIssue(press: press, statusKey: statusKey, sub: sub,
-                                          title: title.trimmingCharacters(in: .whitespaces),
-                                          note: note, priority: priority)
+            .background(Theme.bg)
+            .safeAreaInset(edge: .bottom) {
+                HStack(spacing: 10) {
+                    Spacer()
+                    Button("Cancel") { dismiss() }.buttonStyle(.bordered).tint(Theme.text2)
+                    Button {
+                        store.logIssue(machine: machine, statusKey: statusKey,
+                                       note: note.trimmingCharacters(in: .whitespacesAndNewlines))
                         dismiss()
+                    } label: {
+                        Label("Log Issue", systemImage: "exclamationmark.triangle.fill").font(Theme.body(15, .bold))
                     }
-                    .disabled(press.isEmpty || title.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .buttonStyle(.borderedProminent).tint(Theme.accent)
+                    .disabled(!canSave)
                 }
+                .padding(14)
+                .background(.ultraThinMaterial)
             }
+            .navigationTitle(machine.isEmpty ? "Log Issue" : "Log Issue — \(machine)")
+            .navigationBarTitleDisplayMode(.inline)
         }
     }
 }
@@ -1125,103 +1746,135 @@ struct NewIssueSheet: View {
 <script>
 {
 const ST=[
-['open','Open','Open','📍','#ef4444',['New Fault / Issue','Pending Triage','Scheduled Mold Change','Re-opened']],
-['attention','Attention','Attention','⚠️','#0ea5e9',['DO020: Trial Run','Mold Protection Fault','E-Stop / Safety Hazard','Press Down - Critical','Major Oil / Fluid Leak','Watch Item','Needs Follow-up','Housekeeping','PM Opportunity','Operator Note','Check Next Run']],
-['controlman','Controlman','Controlman','🎛️','#38bdf8',['Color Change','Mold Change','Robot / EOAT (End of Arm Tooling) Fault','Vision System / Camera Error','Conveyor / Auxiliary Comm Loss','PLC / HMI Error']],
-['maintenance','Maintenance','Maintenance','🔧','#eab308',['Hydraulic Leak / Pressure Drop','Heater Band / Thermocouple Failure','Barrel / Screw / Check Ring Issue','Chiller / Thermolator Failure']],
-['materials','Materials','Materials','📦','#8b5cf6',['Resin Moisture / Drying Issue','Colorant / Masterbatch Ratio Error','Vacuum / Material Loader Blockage','Wrong Resin / Regrind Issue']],
-['processengineer','Process Engineer','Process Eng.','⚙️','#a855f7',['Fill / Pack Pressure Adjustment','Temperature Profile Tuning','Cycle Time Optimization','Process Drift / Instability']],
-['quality','Quality','Quality','✨','#06b6d4',['Short Shot / Non-fill','Flash / Burrs','Sink Marks / Voids','Splay / Silver Streaks','Burn Marks / Degradation','Warp / Dimensional Out-of-Spec']],
-['startup','Startup','Startup','🚀','#14b8a6',['Purging / Color Change','Mold Heat-Up / Stabilization','First Article Inspection (FAI)','Robot Homing / Path Setup']],
-['tooldie','Tool & Die','Tool & Die','🔩','#f97316',['Broken / Bent Ejector Pin','Hot Runner / Gate Issue','Water Leak in Mold','Stuck Part / Sprue','Mold Greasing / PM'],1],
-['production','Production','Production','🏭','#2563eb',['Operator Coverage Gap','Schedule / Priority Change','Waiting on Supervisor Decision','Packaging / Staging Issue','Labeling / Paperwork Issue','Training / Setup Question']],
-['safety','Safety','Safety','🛡️','#dc2626',['Safety Hazard / Near Miss','E-Stop / Safety Stop','Guarding / Interlock Concern','Slip / Trip / Housekeeping Hazard','PPE / Ergonomics Concern','Chemical / Spill Concern','Lockout / Tagout Concern']],
-['resolved','Resolved','Resolved','✓','#22c55e',['Process Parameter Adjusted','Mold Cleaned / Repaired','Hardware Replaced','Temporary Workaround']]
-].map((r,i)=>({key:r[0],label:r[1],short:r[2],icon:r[3],color:r[4],subs:r[5],serial:!!r[6],order:i}));
-const S=k=>ST.find(s=>s.key===k)||{key:k,label:'Unknown',short:'Unknown',icon:'●',color:'#6b7280',subs:[],order:99};
+['open','Open','📍','#ef4444','s',['New Fault / Issue','Pending Triage','Scheduled Mold Change','Re-opened']],
+['attention','Attention','⚠️','#0ea5e9','s',['DO020: Trial Run','Mold Protection Fault','E-Stop / Safety Hazard','Press Down - Critical','Major Oil / Fluid Leak','Watch Item','Needs Follow-up','Housekeeping','PM Opportunity','Operator Note','Check Next Run']],
+['controlman','Controlman','🎛️','#38bdf8','r',['Color Change','Mold Change','Robot / EOAT (End of Arm Tooling) Fault','Vision System / Camera Error','Conveyor / Auxiliary Comm Loss','PLC / HMI Error'],'Control'],
+['maintenance','Maintenance','🔧','#eab308','r',['Hydraulic Leak / Pressure Drop','Heater Band / Thermocouple Failure','Barrel / Screw / Check Ring Issue','Chiller / Thermolator Failure'],'Maint.'],
+['materials','Materials','📦','#8b5cf6','s',['Resin Moisture / Drying Issue','Colorant / Masterbatch Ratio Error','Vacuum / Material Loader Blockage','Wrong Resin / Regrind Issue']],
+['processengineer','Process Engineer','⚙️','#a855f7','r',['Fill / Pack Pressure Adjustment','Temperature Profile Tuning','Cycle Time Optimization','Process Drift / Instability'],'Process'],
+['quality','Quality','✨','#06b6d4','r',['Short Shot / Non-fill','Flash / Burrs','Sink Marks / Voids','Splay / Silver Streaks','Burn Marks / Degradation','Warp / Dimensional Out-of-Spec']],
+['startup','Startup','🚀','#14b8a6','s',['Purging / Color Change','Mold Heat-Up / Stabilization','First Article Inspection (FAI)','Robot Homing / Path Setup']],
+['tooldie','Tool & Die','🔩','#f97316','r',['Broken / Bent Ejector Pin','Hot Runner / Gate Issue','Water Leak in Mold','Stuck Part / Sprue','Mold Greasing / PM']],
+['production','Production','🏭','#2563eb','s',['Operator Coverage Gap','Schedule / Priority Change','Waiting on Supervisor Decision','Packaging / Staging Issue','Labeling / Paperwork Issue','Training / Setup Question'],'Prod.'],
+['safety','Safety','🛡️','#dc2626','s',['Safety Hazard / Near Miss','E-Stop / Safety Stop','Guarding / Interlock Concern','Slip / Trip / Housekeeping Hazard','PPE / Ergonomics Concern','Chemical / Spill Concern','Lockout / Tagout Concern']],
+['resolved','Resolved','✓','#22c55e','s',['Process Parameter Adjusted','Mold Cleaned / Repaired','Hardware Replaced','Temporary Workaround']]
+].map((r,i)=>({key:r[0],label:r[1],icon:r[2],color:r[3],group:r[4],subs:r[5],compact:r[6]||r[1],order:i}));
+const S=k=>ST.find(s=>s.key===k)||{key:k,label:'Unknown',icon:'●',color:'#6b7280',subs:[],compact:'?',order:99};
+const ROLE=ST.filter(s=>s.group==='r'),SIT=ST.filter(s=>s.group==='s');
+const WF=[['called','🔔','Called'],['accepted','👋','Accepted'],['in-progress','🔧','Working'],['finished','✓','Done']];
+const SHIFTS=[['1st',354,'#3b82f6'],['2nd',834,'#f59e0b'],['3rd',1314,'#8b5cf6']];
+const shiftAt=t=>{const d=new Date(t),m=d.getHours()*60+d.getMinutes();let s=SHIFTS[2];for(const x of SHIFTS)if(m>=x[1])s=x;return s};
 const rng=(p,a,b)=>Array.from({length:b-a+1},(_,i)=>p+(a+i));
 const ZONES=[['Zone A',rng('AX-',101,113)],['Zone B',rng('BX-',201,216)],['Zone C',rng('CX-',301,314)],['Zone D',rng('DX-',401,412)],['Zone E',rng('EX-',501,509)],['Zone F',rng('FX-',601,605)],['Auxiliary',['QC-LAB','MAT-HUB','CELL-Z9']]];
-const now=Date.now(),M=60000;
-const mk=(id,press,key,sub,title,note,mins,pri='medium')=>{const o=now-mins*M,ev=[{kind:'created',key:'open',sub:'New Fault / Issue',who:'J. Rivera',at:o}];if(key!=='open')ev.push({kind:key==='resolved'?'resolved':'statusChanged',key,sub,who:'M. Chen',at:o+mins*M/2});return{id,press,key,sub,title,note,pri,opened:o,open:key!=='resolved',serial:null,events:ev}};
+const zoneOf=p=>(ZONES.find(z=>z[1].includes(p))||[''])[0];
+const now=Date.now(),M=60000,ME='Demo (you)';
+const mk=(id,m,key,sub,note,mins,by,hot=false,wf=null)=>{const at=now-mins*M,ev=[{kind:'created',key,sub,who:by,at}];if(wf)ev.push({kind:'workflow',key,detail:WF.find(w=>w[0]===wf)[2],who:'M. Chen',at:at+mins*M/2});return{id,m,key,sub,note,hot,at,by,open:key!=='resolved',wf:wf?{[key]:wf}:{},photos:0,timer:null,events:ev}};
 let issues=[
-mk('i1','EX-506','safety','Guarding / Interlock Concern','Rear gate interlock intermittent','Rear gate interlock drops out intermittently. Press locked out.',8,'high'),
-mk('i2','AX-109','open','New Fault / Issue','Robot crashed','Robot crashed during part removal, EOAT gripper bent.',12,'high'),
-mk('i3','AX-104','maintenance','Hydraulic Leak / Pressure Drop','Oil under clamp unit','Puddle forming under clamp side, pressure dropping 8 bar per cycle.',42,'high'),
-mk('i4','CX-312','controlman','Color Change','Color change black to grey','',20,'low'),
-mk('i5','DX-402','startup','First Article Inspection (FAI)','FAI after mold change','Waiting on QC sign-off for first shots.',33),
-mk('i6','CX-305','materials','Resin Moisture / Drying Issue','Splay showing','Dryer dew point reading -10 °C, expected -40 °C.',55,'low'),
-mk('i7','BX-203','quality','Short Shot / Non-fill','Short shots cavity 3','Cavity 3 not filling at the rib. Last 20 parts held.',75),
-mk('i8','BX-211','tooldie','Water Leak in Mold','Water on B-half','Water leak at B-half fitting, mold sweating.',130),
-mk('i9','AX-101','resolved','Hardware Replaced','Thermocouple zone 4','Replaced TC zone 4, temps stable.',240)];
-const st={press:null,filter:new Set(),showRes:false,mapOn:true,exp:new Set(),sheet:null,toast:''};
+mk('i1','EX-506','safety','Guarding / Interlock Concern','Rear gate interlock drops out, press locked out',8,'T. Okafor',true),
+mk('i2','AX-109','controlman','Robot / EOAT (End of Arm Tooling) Fault','Robot crashed during part removal',12,'J. Rivera',true,'accepted'),
+mk('i3','AX-104','maintenance','Hydraulic Leak / Pressure Drop','Hydraulic leak under clamp, pressure dropping',42,'J. Rivera',false,'in-progress'),
+mk('i4','BX-203','quality','Short Shot / Non-fill','Short shots on cavity 3, parts held',75,'A. Patel',false,'called'),
+mk('i5','BX-211','tooldie','Water Leak in Mold','Water leak at B-half fitting',130,'A. Patel'),
+mk('i6','CX-305','materials','Resin Moisture / Drying Issue','Splay on parts, dryer dew point high',55,'S. Novak'),
+mk('i7','DX-402','startup','First Article Inspection (FAI)','Waiting on FAI sign-off after mold change',33,ME),
+mk('i8','AX-101','resolved','Hardware Replaced','Zone 4 thermocouple reading open',240,'J. Rivera')];
+const st={mine:false,today:false,zone:'Zone A',press:null,state:'active',layout:'cards',exp:new Set(),reveal:{},picked:{},search:{},sheet:null,toast:''};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ago=t=>{const m=Math.max(1,Math.round((Date.now()-t)/M));return m<60?m+' min':Math.round(m/60)+' hr'};
-const hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-const tint=(hex,a)=>hex+Math.round(a*255).toString(16).padStart(2,'0');
-const openOn=p=>issues.filter(i=>i.press===p&&i.open);
-const tileS=p=>{const o=openOn(p).map(i=>S(i.key));return o.length?o.sort((a,b)=>a.order-b.order)[0]:null};
-const visible=()=>issues.filter(i=>(st.showRes||i.open)&&(!st.press||i.press===st.press)&&(!st.filter.size||st.filter.has(i.key))).sort((a,b)=>S(a.key).order-S(b.key).order||b.opened-a.opened);
-const summary=e=>{const s=S(e.key),d=e.sub?' · '+e.sub:'';return{created:'Opened as '+s.label+d,statusChanged:'Routed to '+s.label+d,resolved:'Resolved'+d,reopened:'Re-opened'+d}[e.kind]};
+const tint=(h,a)=>h+Math.round(a*255).toString(16).padStart(2,'0');
+const fmt=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+const hm=t=>new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const openOn=p=>issues.filter(i=>i.m===p&&i.open);
+const top=list=>list.map(i=>S(i.key)).sort((a,b)=>a.order-b.order)[0];
+const isToday=t=>new Date(t).toDateString()===new Date().toDateString();
+const visible=()=>issues.filter(i=>(st.state==='all'||(st.state==='active'?i.open:!i.open))&&(!st.today||isToday(i.at))&&(!st.mine||i.by===ME)&&(!st.press||i.m===st.press)).sort((a,b)=>b.at-a.at);
+const summary=e=>{const s=S(e.key),d=e.sub?' · '+e.sub:'';return{created:'Logged as '+s.label+d,statusChanged:'Moved to '+s.label+d,resolved:'Resolved'+d,reopened:'Re-opened'+d,workflow:s.label+': '+e.detail,note:'Note updated',photo:'Photo added',priority:e.detail}[e.kind]};
+const seg=(name,opts,val)=>`<div class="seg">${opts.map(([v,l])=>`<button data-seg="${name}" data-v="${v}" class="${String(val)===String(v)?'on':''}">${l}</button>`).join('')}</div>`;
+const grid=(list,cur,cols,attr)=>`<div class="grid${cols}">${list.map(s=>`<button class="stl" ${attr}="${s.key}" aria-label="${esc(s.label)}" style="color:${s.color};${cur===s.key?`border-color:${s.color};background:${tint(s.color,.16)}`:''}"><span>${s.icon}</span>${esc(cols===5?s.compact:s.compact)}</button>`).join('')}</div>`;
 const scr=document.getElementById('scr');
+function card(i){const s=S(i.key),ex=st.exp.has(i.id),sh=shiftAt(i.at),cur=i.wf[i.key],idx=cur?WF.findIndex(w=>w[0]===cur):-1,rv=st.reveal[i.id];
+ if(rv==='quick')return`<div class="cw" data-cw="${i.id}"><div class="qp" data-drag="${i.id}"><div class="qh"><span class="mch">${esc(i.m)}</span><span class="stg" style="color:${s.color};border-color:${tint(s.color,.4)};background:${tint(s.color,.12)}">${s.icon} ${esc(s.label.toUpperCase())}</span><small>QUICK ACTIONS</small></div><div class="qg">
+ ${[['photo','📷','Take Photo','#14b8a6'],['photo','🖼️','Choose Photo','#38bdf8'],['note','📝','Edit Note','#60a5fa'],['timer','⏱️',i.timer?'Stop Timer':'Timer','#818cf8',!!i.timer],['hot','🔥',i.hot?'Remove Hot':'High Priority','#ef4444',i.hot]].map(([a,ic,l,c,on])=>`<button class="qt" data-q="${a}" data-id="${i.id}" style="border-color:${tint(c,.5)};${on?`background:${tint(c,.18)}`:''}"><span>${ic}</span>${l}</button>`).join('')}<button class="qt dash" data-q="more" data-id="${i.id}"><span>•••</span>More</button></div></div></div>`;
+ const wf=i.open?`<div class="wf" style="--c:${s.color};background:${tint(s.color,.06)}"><div class="wfh"><span class="wfl" style="color:${s.color};background:${tint(s.color,.14)}">${s.icon} ${esc(s.label.toUpperCase())}</span><span class="ns">${cur?WF[idx][2]:'Not started'}</span></div><div class="steps">${WF.map(([k,ic,l],n)=>`${n?`<i class="ln" style="background:${n<=idx?s.color:'#30363d'}"></i>`:''}<button class="stp" data-wf="${k}" data-id="${i.id}" aria-label="${l}${n===idx?', current':''}" style="color:${n<=idx?'#e6edf3':'#8b949e'}"><span style="${n<=idx?`background:${tint(s.color,.3)};`:''}${n===idx?`border:2px solid ${s.color}`:''}">${ic}</span>${l}</button>`).join('')}</div></div>`:`<div class="rs" style="color:${s.color}">✓ ${esc(i.sub||'Resolved')}</div>`;
+ const tl=ex?`<div class="st" style="margin:12px 0 0">HISTORY</div><div class="tl">${[...i.events].sort((a,b)=>b.at-a.at).map(e=>`<div><i style="background:${S(e.key).color}"></i><span>${esc(summary(e))}<small>${esc(e.who)} · ${hm(e.at)}</small></span></div>`).join('')}</div>`:'';
+ let panel='';
+ if(rv==='status'){const pk=st.picked[i.id],sr=st.search[i.id];
+  if(pk){const p=S(pk);panel=`<div class="subh"><button data-back="${i.id}" aria-label="Back">‹</button><span style="color:${p.color}">${p.icon} ${esc(p.label)}</span></div><div class="subs">${p.subs.map(x=>`<button class="sub" data-apply="${p.key}" data-sub="${esc(x)}" data-id="${i.id}" style="color:${p.color};border-color:${tint(p.color,.5)};background:${tint(p.color,.12)}">${esc(x)}</button>`).join('')}</div><button class="plain" data-apply="${p.key}" data-sub="" data-id="${i.id}">Apply without a reason</button>`}
+  else if(sr!==undefined){const q=sr.toLowerCase(),m=ST.flatMap(s=>s.subs.filter(x=>!q||x.toLowerCase().includes(q)).map(x=>[s,x])).slice(0,8);panel=`<input class="sin" data-sq="${i.id}" placeholder="Search reasons" value="${esc(sr)}">${m.map(([s,x])=>`<button class="sres" data-apply="${s.key}" data-sub="${esc(x)}" data-id="${i.id}"><span>${s.icon}</span><span>${esc(x)}</span><em style="color:${s.color}">${esc(s.label)}</em></button>`).join('')}`}
+  else panel=`<div class="gh">TEAM / ROLE</div>${grid(ROLE,i.key,5,`data-id="${i.id}" data-pick`)}<div class="gh">SITUATION</div>${grid(SIT,i.key,5,`data-id="${i.id}" data-pick`)}<button class="srch" data-srch="${i.id}">🔍&nbsp; Search</button>`;
+  panel=`<div class="sp">${panel}</div>`}
+ return`<div class="cw" data-cw="${i.id}"><div style="position:relative"><div class="peek" data-peek="${i.id}"></div><div class="card${ex?' ex':''}" data-drag="${i.id}" style="${i.open?'':'opacity:.7'}"><div class="l1"><span class="mch">${esc(i.m)}</span><span class="stg" style="color:${s.color};border-color:${tint(s.color,.6)};background:${tint(s.color,.1)}">${esc(s.label.toUpperCase())}</span>${i.hot?'<span title="High priority">🔥</span>':''}${i.timer?`<span style="font:11px 'Share Tech Mono';color:#14b8a6">⏱ 15m</span>`:''}<button class="chev${ex?' up':''}" data-exp="${i.id}" aria-label="${ex?'Hide':'Show'} history">▼</button></div><div class="nt">${esc(i.note)}</div><div class="meta">${fmt(i.at)}<span class="sh" style="color:${sh[2]};background:${tint(sh[2],.18)}">${sh[0]}</span>${i.photos?`<span>🖼 ${i.photos}</span>`:''}</div><div class="by">Created by <b>${esc(i.by)}</b></div><div class="hr"></div>${wf}${tl}</div></div>${panel}</div>`}
 function render(){
- const counts={};issues.filter(i=>i.open||st.showRes).forEach(i=>counts[i.key]=(counts[i.key]||0)+1);
- const map=st.mapOn?`<div class="map">${ZONES.map(([z,ps])=>`<div class="zn">${z}</div><div class="grid">${ps.map(p=>{const s=tileS(p),n=openOn(p).length;return`<button class="tile${st.press===p?' sel':''}" data-press="${p}" aria-label="${p}" style="${s?`background:${tint(s.color,.22)};border-color:${s.color}`:''}">${p}<i>${s?s.icon:'&nbsp;'}</i>${n>1?`<em style="background:${s.color}">${n}</em>`:''}</button>`}).join('')}</div>`).join('')}</div>`:'';
- const chips=(st.press?`<button class="chip" data-clr style="background:#8e8e93;color:#fff">${st.press} ✕</button>`:'')+ST.filter(s=>counts[s.key]).map(s=>{const on=st.filter.has(s.key);return`<button class="chip" data-f="${s.key}" style="background:${on?s.color:tint(s.color,.13)};color:${on?'#fff':s.color}">${s.icon} ${esc(s.short)} ${counts[s.key]}</button>`}).join('')+`<button class="chip" data-res style="background:${st.showRes?'#007aff':'#eef0f4'};color:${st.showRes?'#fff':'#007aff'}">Resolved</button>`;
+ const keep=scr.querySelector('.main')?.scrollTop||0;
+ const zp=st.zone?(()=>{const [z,ps]=ZONES.find(x=>x[0]===st.zone),op=issues.filter(i=>i.open&&ps.includes(i.m)),t=top(op);return`<div class="zp"><div class="zh">${z.toUpperCase()} ${t?`<span class="zs" style="color:${t.color};border-color:${tint(t.color,.5)};background:${tint(t.color,.14)}">${op.length} ${t.icon} ${esc(t.label)}</span>`:'<span class="zs" style="color:#22c55e;border:0">ALL CLEAR</span>'}</div><div class="tiles">${ps.map(p=>{const o=openOn(p),s=top(o);return`<button class="tile${st.press===p?' sel':''}" data-press="${p}" aria-label="${p}" style="${s?`color:${s.color};border-color:${s.color}`:''}">${p.replace('-','-<wbr>')}${s?`<u style="background:${s.color}"></u>`:''}${o.some(i=>i.hot)?'<em>🔥</em>':''}</button>`}).join('')}</div></div>`})():'';
  const v=visible();
- const list=v.length?v.map(i=>{const s=S(i.key),ex=st.exp.has(i.id);return`<div class="row"><div class="under" style="background:linear-gradient(90deg,#4f46e5 50%,${i.open?'#22c55e':'#ef4444'} 50%)"><span>Status</span><span>${i.open?'Resolve':'Reopen'}</span></div><div class="card${ex?' open':''}" data-id="${i.id}" style="${i.open?'':'opacity:.6'}"><div class="bar" style="background:${s.color}"></div><div class="cb"><div class="l1"><span class="mc">${esc(i.press)}</span><span class="bd" style="background:${tint(s.color,.18)};color:${s.color}">${s.icon} ${esc(i.sub||s.short)}</span>${i.pri==='high'?'<span style="color:#ff3b30" title="High priority">▲</span>':''}<span class="ago">${ago(i.opened)}</span></div><div class="ti">${esc(i.title)}</div>${i.note?`<div class="nt">${esc(i.note)}</div>`:''}${i.serial?`<div style="font-size:12px;margin-top:3px">▥ ${esc(i.serial)}</div>`:''}${ex?`<div class="tl">${[...i.events].sort((a,b)=>b.at-a.at).map(e=>`<div><i style="background:${S(e.key).color}"></i><span>${esc(summary(e))}<small>${esc(e.who)} · ${hm(e.at)}</small></span></div>`).join('')}</div>`:''}</div></div></div>`}).join(''):`<div class="empty">✓<br><b>No issues</b><br>${st.press?esc(st.press)+' is clear.':'The floor is clear.'}</div>`;
- scr.innerHTML=`<div class="sb"><span>9:41</span><span class="isl"></span><span>●●● ▮</span></div><div class="nav"><button class="nb" data-map aria-label="Toggle floor map">${st.mapOn?'▦':'▢'}</button><b>Demo Plant</b><button class="nb" data-new aria-label="New issue">⊕</button></div>${map}<div class="chips">${chips}</div><div class="list">${list}</div>${sheet()}${st.toast?`<div class="toast">${esc(st.toast)}</div>`:''}`;
+ const list=v.length?v.map(i=>st.layout==='cards'?card(i):`<div class="cw"><div class="card" style="display:flex;align-items:center;gap:8px;padding:9px 10px"><i style="width:4px;height:30px;border-radius:2px;background:${S(i.key).color}"></i><span class="mch" style="font-size:14px">${esc(i.m)}</span><span style="flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(i.note)}</span>${S(i.key).icon}<span style="font:11px 'Share Tech Mono';color:#8b949e">${hm(i.at)}</span></div></div>`).join(''):`<div class="empty">✓<br><b>Nothing here</b><br>${st.press?esc(st.press)+' is clear.':'The floor is clear.'}</div>`;
+ scr.innerHTML=`<div class="sb"><span>9:41</span><span class="isl"></span><span>●●● ▮</span></div>
+ <div class="hdr"><span class="logo">⚙</span><span class="brand">AP-<b>TRACKER</b></span><span class="pill">🔧 Tools ⌄</span><span class="pill plant">Demo Plant ▾</span></div>
+ <div class="main"><div class="row"><button class="pill" data-today style="${st.today?'background:#f97316;border-color:#f97316;color:#fff':''}">📅 Today</button>${seg('mine',[[false,'All Issues'],[true,'My Issues']],st.mine)}</div>
+ <div class="st">FLOOR MAP</div><div class="zones">${ZONES.map(([z,ps])=>{const t=top(issues.filter(i=>i.open&&ps.includes(i.m))),on=st.zone===z;return`<button class="zc${on?' on':''}" data-zone="${z}">${t&&!on?`<i style="background:${t.color}"></i>`:''}${z}${on?' ✓':''}</button>`}).join('')}</div>${zp}
+ <div class="lh"><h3>ISSUE LOG</h3><span class="cnt">${v.length} issue${v.length===1?'':'s'}</span>${st.press?`<button class="pill" data-clr style="margin-left:auto;color:#f97316">${esc(st.press)} ✕</button>`:''}</div>
+ <div class="row" style="justify-content:space-between">${seg('layout',[['cards','Cards'],['list','List']],st.layout)}${seg('state',[['all','All'],['active','Active'],['resolved','Resolved']],st.state)}</div>
+ ${list}</div><button class="fab" data-new aria-label="Log issue">+</button>${sheet()}${st.toast?`<div class="toast">${esc(st.toast)}</div>`:''}<input type="file" accept="image/*" id="pf" hidden>`;
+ const mn=scr.querySelector('.main');if(mn)mn.scrollTop=keep;
 }
-function sheet(){
- const sh=st.sheet;if(!sh)return'';
- if(sh.type==='new'){const s=S(sh.key);return`<div class="dim" data-dim><div class="sheet"><div class="sh"><button data-x>Cancel</button><b>New issue</b><button data-save ${sh.press&&sh.title.trim()?'':'disabled'}>Save</button></div>
- <div class="grp">Machine</div><div class="box"><select class="fld" data-in="press" aria-label="Press"><option value="">Select press…</option>${ZONES.map(([z,ps])=>`<optgroup label="${z}">${ps.map(p=>`<option${p===sh.press?' selected':''}>${p}</option>`).join('')}</optgroup>`).join('')}</select></div>
- <div class="grp">Status</div><div class="box"><select class="fld" data-in="key" aria-label="Category">${ST.filter(x=>x.key!=='resolved').map(x=>`<option value="${x.key}"${x.key===sh.key?' selected':''}>${x.icon} ${esc(x.label)}</option>`).join('')}</select><select class="fld" data-in="sub" aria-label="Reason"><option value="">Reason: none</option>${s.subs.map(x=>`<option${x===sh.sub?' selected':''}>${esc(x)}</option>`).join('')}</select></div>
- <div class="grp">Details</div><div class="box"><input class="fld" data-in="title" placeholder="Title, e.g. Robot crashed" value="${esc(sh.title)}"><input class="fld" data-in="note" placeholder="Notes" value="${esc(sh.note)}"><div class="seg">${['low','medium','high'].map(p=>`<button data-pri="${p}" class="${sh.pri===p?'on':''}">${p[0].toUpperCase()+p.slice(1)}</button>`).join('')}</div></div></div></div>`}
- const i=issues.find(x=>x.id===sh.id),res=sh.type==='resolve',sel=res?S('resolved'):(sh.key?S(sh.key):null),ok=sel&&(!sel.serial||sh.serial.trim());
- return`<div class="dim" data-dim><div class="sheet"><div class="sh"><button data-x>Cancel</button><b>${res?'Resolve':'Update'} ${esc(i.press)}</b><button data-save ${ok?'':'disabled'}>Save</button></div>
- ${res?'':`<div class="grp">Route to</div><div class="sg">${ST.filter(x=>x.key!=='resolved'&&x.key!==i.key).map(x=>`<button data-k="${x.key}" style="background:${sh.key===x.key?x.color:tint(x.color,.15)};color:${sh.key===x.key?'#fff':'#111'}"><span style="font-size:20px">${x.icon}</span>${esc(x.short)}</button>`).join('')}</div>`}
- ${sel?`<div class="grp">${res?'Resolution':'Reason'}</div><div class="box">${['',...sel.subs].map(x=>`<button class="opt${(sh.sub||'')===x?' on':''}" data-sub="${esc(x)}">${x?esc(x):'None'}</button>`).join('')}</div>${sel.serial?`<div class="grp">Serial number (required)</div><div class="box"><input class="fld" data-in="serial" placeholder="Scan or type serial" value="${esc(sh.serial)}" style="text-transform:uppercase"></div>`:''}`:''}</div></div>`;
-}
-function toast(m){st.toast=m;render();clearTimeout(toast.t);toast.t=setTimeout(()=>{st.toast='';render()},1800)}
-function change(i,key,sub,serial){const s=S(key),was=i.open;i.key=key;i.sub=sub||null;if(serial)i.serial=serial.toUpperCase();
- if(key==='resolved')i.open=false;else if(!was)i.open=true;
- i.events.push({kind:key==='resolved'?'resolved':was?'statusChanged':'reopened',key,sub,who:'Floor Tech',at:Date.now()});
- st.sheet=null;toast(key==='resolved'?i.press+' resolved':was?i.press+' routed to '+s.label:i.press+' re-opened')}
-function save(){const sh=st.sheet;if(sh.type==='new'){if(!sh.press||!sh.title.trim())return;const id='n'+Date.now();
- issues.unshift({id,press:sh.press,key:sh.key,sub:sh.sub||null,title:sh.title.trim(),note:sh.note,pri:sh.pri,opened:Date.now(),open:true,serial:null,events:[{kind:'created',key:sh.key,sub:sh.sub||null,who:'Floor Tech',at:Date.now()}]});st.sheet=null;toast('Issue logged on '+sh.press);return}
- const i=issues.find(x=>x.id===sh.id),key=sh.type==='resolve'?'resolved':sh.key;if(!key)return;const s=S(key);if(s.serial&&!sh.serial.trim())return;change(i,key,sh.sub,sh.serial)}
+function sheet(){const sh=st.sheet;if(!sh)return'';
+ if(sh.type==='note')return`<div class="dim" data-dim><div class="sheet" style="height:46%"><div class="grab"></div><div class="shh">EDIT NOTE — <b>${esc(sh.m)}</b></div><div class="shb"><textarea class="fi" data-in="note" aria-label="Note">${esc(sh.note)}</textarea></div><div class="shf"><button class="cancel" data-x>Cancel</button><button class="go" data-savenote ${sh.note.trim()?'':'disabled'}>Save</button></div></div></div>`;
+ const c=sh.key?S(sh.key):null;
+ return`<div class="dim" data-dim><div class="sheet"><div class="grab"></div><div class="shh">LOG ISSUE — <b>${sh.m?esc(sh.m):'SELECT PRESS'}</b></div><div class="shb">
+ <div class="lbl">PRESS</div><select class="fi" data-in="m" aria-label="Press" style="${sh.m?"color:#f97316;font-family:'Share Tech Mono'":''}"><option value="">Select a press</option>${ZONES.map(([z,ps])=>`<optgroup label="${z}">${ps.map(p=>`<option${p===sh.m?' selected':''}>${p}</option>`).join('')}</optgroup>`).join('')}</select>
+ <div class="lbl">WHAT HAPPENED?</div><textarea class="fi" data-in="note" placeholder="Example: Hydraulic leak at press startup">${esc(sh.note)}</textarea>
+ <div class="lbl">PHOTOS <small>(optional)</small></div><button class="addp" data-addphoto>${sh.photos?'✓ '+sh.photos+' photo added':'＋ Add Photo'}</button>
+ <div class="lbl">STATUS <small>(optional, defaults to Open)</small></div>${c?`<div class="chosen"><span class="stg" style="color:${c.color};border-color:${c.color};background:${tint(c.color,.12)}">${c.icon} ${esc(c.label.toUpperCase())}</span><button data-nokey>✕ clear</button></div>`:''}
+ <div class="gbox"><div class="gh">TEAM / ROLE</div>${grid(ROLE,sh.key,4,'data-lk')}</div><div class="gbox"><div class="gh">SITUATION</div>${grid(SIT,sh.key,4,'data-lk')}</div>
+ </div><div class="shf"><button class="cancel" data-x>Cancel</button><button class="go" data-log ${sh.m&&sh.note.trim()?'':'disabled'}>⚠ Log Issue</button></div></div></div>`}
+let tt;function toast(m){st.toast=m;render();clearTimeout(tt);tt=setTimeout(()=>{st.toast='';render()},1700)}
+const find=id=>issues.find(x=>x.id===id);
+function setStatus(i,key,sub){const was=i.open;i.key=key;i.sub=sub||null;delete i.wf[key];i.open=key!=='resolved';i.events.push({kind:!i.open?'resolved':was?'statusChanged':'reopened',key,sub,who:ME,at:Date.now()});delete st.reveal[i.id];delete st.picked[i.id];delete st.search[i.id];toast(i.open?`${i.m} → ${S(key).label}`:`${i.m} resolved`)}
+let photoFor=null;
 scr.addEventListener('click',e=>{const t=e.target.closest('button,[data-dim]');if(!t)return;const d=t.dataset;
  if('dim' in d){if(e.target===t){st.sheet=null;render()}return}
- if(d.press){st.press=st.press===d.press?null:d.press;render()}
+ if(d.seg){st[d.seg]=d.v==='true'?true:d.v==='false'?false:d.v;render()}
+ else if('today' in d){st.today=!st.today;render()}
+ else if(d.zone){st.zone=st.zone===d.zone?null:d.zone;st.press=null;render()}
+ else if(d.press){st.press=st.press===d.press?null:d.press;render()}
  else if('clr' in d){st.press=null;render()}
- else if(d.f){st.filter.has(d.f)?st.filter.delete(d.f):st.filter.add(d.f);render()}
- else if('res' in d){st.showRes=!st.showRes;render()}
- else if('map' in d){st.mapOn=!st.mapOn;render()}
- else if('new' in d){st.sheet={type:'new',press:st.press||'',key:'open',sub:'',title:'',note:'',pri:'medium'};render()}
+ else if(d.exp){st.exp.has(d.exp)?st.exp.delete(d.exp):st.exp.add(d.exp);render()}
+ else if(d.wf){const i=find(d.id),cur=i.wf[i.key],n=WF.findIndex(w=>w[0]===d.wf);if(cur===d.wf){n>0?i.wf[i.key]=WF[n-1][0]:delete i.wf[i.key]}else i.wf[i.key]=d.wf;const w=WF.find(x=>x[0]===i.wf[i.key]);i.events.push({kind:'workflow',key:i.key,detail:w?w[2]:'Not started',who:ME,at:Date.now()});render()}
+ else if('pick' in d){const s=S(d.pick);if(s.subs.length){st.picked[d.id]=s.key;render()}else setStatus(find(d.id),s.key,'')}
+ else if(d.back){delete st.picked[d.back];render()}
+ else if(d.srch){st.search[d.srch]='';render();scr.querySelector(`[data-sq="${d.srch}"]`)?.focus()}
+ else if(d.apply){setStatus(find(d.id),d.apply,d.sub)}
+ else if(d.q){const i=find(d.id);
+  if(d.q==='photo'){photoFor=i;scr.querySelector('#pf').click()}
+  else if(d.q==='note'){st.sheet={type:'note',id:i.id,m:i.m,note:i.note};delete st.reveal[i.id];render()}
+  else if(d.q==='timer'){i.timer=i.timer?null:Date.now()+15*M;delete st.reveal[i.id];toast(i.timer?'Timer set for 15 min':'Timer stopped')}
+  else if(d.q==='hot'){i.hot=!i.hot;i.events.push({kind:'priority',detail:i.hot?'Marked high priority':'Hot flag removed',who:ME,at:Date.now()});delete st.reveal[i.id];toast(i.hot?'Marked high priority':'Hot flag removed')}
+  else{delete st.reveal[i.id];render()}}
+ else if('new' in d){st.sheet={type:'log',m:st.press||'',note:'',key:null,photos:0};render()}
  else if('x' in d){st.sheet=null;render()}
- else if('save' in d){save()}
- else if(d.k){st.sheet.key=d.k;st.sheet.sub='';render()}
- else if('sub' in d){st.sheet.sub=d.sub;render()}
- else if(d.pri){st.sheet.pri=d.pri;render()}});
-scr.addEventListener('input',e=>{const f=e.target.dataset.in;if(!f||!st.sheet)return;st.sheet[f]=e.target.value;const b=scr.querySelector('[data-save]');
- if(st.sheet.type==='new'){if(f==='key'){st.sheet.sub='';render()}else if(f==='press')render();else b.disabled=!(st.sheet.press&&st.sheet.title.trim())}
- else b.disabled=!st.sheet.serial.trim()});
+ else if(d.lk){st.sheet.key=st.sheet.key===d.lk?null:d.lk;render()}
+ else if('nokey' in d){st.sheet.key=null;render()}
+ else if('addphoto' in d){photoFor='sheet';scr.querySelector('#pf').click()}
+ else if('savenote' in d){const i=find(st.sheet.id);i.note=st.sheet.note.trim();i.events.push({kind:'note',who:ME,at:Date.now()});st.sheet=null;toast('Note updated')}
+ else if('log' in d){const sh=st.sheet;if(!sh.m||!sh.note.trim())return;const key=sh.key||'open';issues.unshift({id:'n'+Date.now(),m:sh.m,key,sub:null,note:sh.note.trim(),hot:false,at:Date.now(),by:ME,open:true,wf:{},photos:sh.photos,timer:null,events:[{kind:'created',key,who:ME,at:Date.now()}]});st.sheet=null;st.state=st.state==='resolved'?'active':st.state;toast('Issue logged on '+sh.m)}
+});
+scr.addEventListener('change',e=>{if(e.target.id!=='pf'||!e.target.files.length)return;if(photoFor==='sheet'){st.sheet.photos++;render()}else if(photoFor){photoFor.photos++;photoFor.events.push({kind:'photo',key:photoFor.key,who:ME,at:Date.now()});delete st.reveal[photoFor.id];toast('Photo added to '+photoFor.m)}e.target.value=''});
+scr.addEventListener('input',e=>{const t=e.target;if(t.dataset.sq!==undefined){st.search[t.dataset.sq]=t.value;const pos=t.selectionStart;render();const n=scr.querySelector(`[data-sq="${t.dataset.sq}"]`);if(n){n.focus();n.setSelectionRange(pos,pos)}return}
+ const f=t.dataset.in;if(!f||!st.sheet)return;st.sheet[f]=t.value;if(f==='m'){render();return}const b=scr.querySelector('[data-log],[data-savenote]');if(b)b.disabled=st.sheet.type==='note'?!st.sheet.note.trim():!(st.sheet.m&&st.sheet.note.trim())});
 let drag=null;
-scr.addEventListener('pointerdown',e=>{const c=e.target.closest('.card');if(!c||st.sheet)return;drag={c,x:e.clientX,y:e.clientY,dx:0,moved:false,id:e.pointerId}});
-scr.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
- if(!drag.moved&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){drag.moved=true;drag.c.classList.add('drag');drag.c.setPointerCapture(e.pointerId)}
- if(drag.moved){drag.dx=Math.max(-140,Math.min(140,dx));drag.c.style.transform=`translateX(${drag.dx}px)`}});
-const end=()=>{if(!drag)return;const{c,dx,moved}=drag;drag=null;c.classList.remove('drag');c.style.transform='';const i=issues.find(x=>x.id===c.dataset.id);
- if(!moved){st.exp.has(i.id)?st.exp.delete(i.id):st.exp.add(i.id);render();return}
- if(dx>70){st.sheet={type:'status',id:i.id,key:'',sub:'',serial:''};setTimeout(render,180)}
- else if(dx<-70){if(i.open){st.sheet={type:'resolve',id:i.id,key:'resolved',sub:'',serial:''};setTimeout(render,180)}else setTimeout(()=>change(i,'open','Re-opened',''),180)}};
+scr.addEventListener('pointerdown',e=>{const c=e.target.closest('[data-drag]');if(!c||st.sheet||e.target.closest('button,input,select,textarea'))return;drag={c,id:c.dataset.drag,x:e.clientX,y:e.clientY,dx:0,moved:false,pid:e.pointerId}});
+scr.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.pid)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(!drag.moved&&Math.abs(dx)>6&&Math.abs(dx)>Math.abs(dy)){drag.moved=true;drag.c.classList.add('drag');try{drag.c.setPointerCapture(e.pointerId)}catch(_){}}
+ if(drag.moved){drag.dx=Math.max(-80,Math.min(80,dx));drag.c.style.transform=`translateX(${drag.dx}px)`;const pk=scr.querySelector(`[data-peek="${drag.id}"]`);if(pk)pk.style.background=drag.dx<-15?'linear-gradient(270deg,#f97316 40px,transparent 80px)':drag.dx>15?'linear-gradient(90deg,#14b8a6 40px,transparent 80px)':'none'}});
+const end=()=>{if(!drag)return;const{c,id,dx,moved}=drag;drag=null;c.classList.remove('drag');c.style.transform='';if(!moved)return;
+ const open=st.reveal[id];if(Math.abs(dx)<=25){render();return}
+ if(open){delete st.reveal[id];delete st.picked[id];delete st.search[id]}else st.reveal[id]=dx<0?'status':'quick';render()};
 scr.addEventListener('pointerup',end);scr.addEventListener('pointercancel',end);
 render();
 
 /* port map + code viewer */
 const files=[...document.querySelectorAll('script[type="text/x-swift"]')].map(n=>({name:n.dataset.name,src:n.textContent.replace(/^\n/,'')}));
-const PORT=[['index.html split map + log','RootView.swift'],['Press map, floor tile classes','FloorMapView.swift'],['Issue log, filter chips, swipe','IssueLogView.swift'],['Issue card, events timeline','IssueCard.swift'],['Status swipe panel, serial flow','StatusPickerSheet.swift'],['New issue form, photo upload','NewIssueSheet.swift'],['STATUSES / DEFAULT_PRESSES','StatusCatalog.swift'],['v2 issue schema + compat reads','Models.swift'],['Path helpers, listener retry, plant tokens','FirestoreIssueRepository.swift'],['Runtime state, optimistic writes','IssueStore.swift']];
-document.getElementById('map').innerHTML=PORT.map(([w,f])=>`<tr><td>${w}</td><td><a href="#source" data-file="${f}">${f}</a></td></tr>`).join('');
+const PORT=[['Sign-in card, demo plant','SignInView.swift'],['css/styles.css tokens, fonts','Theme.swift'],['Header, Today / All / My Issues, FAB','RootView.swift'],['Zone chips, zone press grid','FloorMapView.swift'],['Issue log, Cards / List, All / Active / Resolved','IssueLogView.swift'],['Issue card, workflow row, swipe gesture','IssueCard.swift'],['Swipe status panel, quick actions','SwipePanels.swift'],['Log Issue sheet','LogIssueSheet.swift'],['STATUSES, DEFAULT_PRESSES, shifts','StatusCatalog.swift'],['Issue fields, workflowStateByStatus','Models.swift'],['Path helpers, listener retry, legacy fields','FirestoreIssueRepository.swift'],['Runtime state, optimistic writes','IssueStore.swift']];document.getElementById('map').innerHTML=PORT.map(([w,f])=>`<tr><td>${w}</td><td><a href="#source" data-file="${f}">${f}</a></td></tr>`).join('');
 const KW=new Set('import struct class enum func var let if else guard return for in case switch private static some self Self true false nil init extension protocol async await throws try default where final weak return while do catch get set'.split(' '));
 const hl=src=>src.replace(/(\/\/[^\n]*|\/\/\/[^\n]*)|("(?:[^"\\\n]|\\.)*")|(@\w+)|\b([A-Za-z_]\w*)\b|([^"@\/A-Za-z_]+|.)/g,(m,c,s,a,w,o)=>c?`<span class="c">${esc(c)}</span>`:s?`<span class="s">${esc(s)}</span>`:a?`<span class="a">${esc(a)}</span>`:w?(KW.has(w)?`<span class="k">${w}</span>`:/^[A-Z]/.test(w)?`<span class="t">${w}</span>`:w):esc(m));
 const tabs=document.getElementById('tabs'),code=document.getElementById('code'),meta=document.getElementById('meta');let cur=0;
