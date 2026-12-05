@@ -178,3 +178,21 @@ test('rejects photos from another issue, missing issues, and members without per
   const badId = await call(db, 'u1', 'POST', '/api/plants/ap4/capture/issues', { issueId: '../x', machineCode: '4.11' });
   assert.equal(badId.status, 400);
 });
+
+test('the iOS client is accepted on top of the web sign-in rule, never instead of it', async () => {
+  const { googleAudienceAllowed } = await import('../server/google-audience.mjs');
+  const web = '943200266003-web.apps.googleusercontent.com';
+  const ios = '943200266003-ios.apps.googleusercontent.com';
+  const otherProjectIos = '555-ios.apps.googleusercontent.com';
+  // Nothing set: any client in the project, as before.
+  assert.equal(googleAudienceAllowed(web, {}), true);
+  assert.equal(googleAudienceAllowed('555-x.apps.googleusercontent.com', {}), false);
+  // Only the iOS ID set: web still works, and an iOS client from another project is allowed.
+  assert.equal(googleAudienceAllowed(web, { GOOGLE_IOS_CLIENT_ID: otherProjectIos }), true);
+  assert.equal(googleAudienceAllowed(otherProjectIos, { GOOGLE_IOS_CLIENT_ID: otherProjectIos }), true);
+  // Web ID pinned: only the listed clients.
+  assert.equal(googleAudienceAllowed(web, { GOOGLE_CLIENT_ID: web }), true);
+  assert.equal(googleAudienceAllowed(ios, { GOOGLE_CLIENT_ID: web }), false);
+  assert.equal(googleAudienceAllowed(ios, { GOOGLE_CLIENT_ID: web, GOOGLE_IOS_CLIENT_ID: ios }), true);
+  assert.equal(googleAudienceAllowed(ios, { GOOGLE_CLIENT_ID: `${web}, ${ios}` }), true);
+});

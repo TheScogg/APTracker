@@ -15,9 +15,10 @@ issue for a press, or as a new issue for a press that doesn't have one.
    npx wrangler secret put GOOGLE_IOS_CLIENT_ID   # paste the iOS client ID
    ```
 
-   `GOOGLE_CLIENT_ID` may also hold several IDs separated by commas. If neither
-   variable is set, the Worker accepts any client in project `943200266003`,
-   so an iOS client made in that project works without this step.
+   `GOOGLE_IOS_CLIENT_ID` is accepted on top of the existing web rule, so web
+   sign-in keeps working: if `GOOGLE_CLIENT_ID` isn't set, any client in project
+   `943200266003` is still accepted, as before. `GOOGLE_CLIENT_ID` may also
+   hold several IDs separated by commas.
 3. In WorkCam, open **Settings › APTracker**, paste the same iOS client ID,
    check the server address, and tap **Sign in with Google**.
 

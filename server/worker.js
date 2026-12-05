@@ -1,3 +1,4 @@
+import { allowedGoogleClientIds, googleAudienceAllowed } from './google-audience.mjs';
 import { handleD1ApiRequest, importDailyScheduleToD1 } from './d1-api.js';
 import { signAppSessionToken, verifyAppSessionToken } from './session-auth.js';
 import { sendPushNotification } from '@mmmike/web-push/send';
@@ -94,13 +95,6 @@ function base64urlToBytes(str) {
   return bytes;
 }
 
-function allowedGoogleClientIds(env = {}) {
-  return [env.GOOGLE_CLIENT_ID, env.GOOGLE_IOS_CLIENT_ID]
-    .flatMap(value => String(value || '').split(','))
-    .map(value => value.trim())
-    .filter(Boolean);
-}
-
 async function verifyGoogleIdToken(token, env) {
   if (!token) throw new Error('Token is empty');
   const parts = token.split('.');
@@ -143,16 +137,12 @@ async function verifyGoogleIdToken(token, env) {
   const validIssuers = ['accounts.google.com', 'https://accounts.google.com'];
   if (!validIssuers.includes(payload.iss)) throw new Error('Invalid issuer: ' + payload.iss);
   
-  // GOOGLE_CLIENT_ID may list several client IDs separated by commas: the web
-  // app's, plus the iOS one the WorkCam camera app signs in with
-  // (GOOGLE_IOS_CLIENT_ID can hold that one on its own).
-  const allowedClientIds = allowedGoogleClientIds(env);
-  if (allowedClientIds.length && !allowedClientIds.includes(payload.aud)) {
-    throw new Error('Audience mismatch. Token aud: ' + payload.aud + ', expected one of: ' + allowedClientIds.join(', '));
-  } else if (!allowedClientIds.length) {
-    if (!payload.aud.startsWith('943200266003-')) {
-      throw new Error('Audience project mismatch. Token aud: ' + payload.aud);
-    }
+  // GOOGLE_CLIENT_ID may list several client IDs separated by commas. The iOS
+  // client the WorkCam camera app signs in with can go in GOOGLE_IOS_CLIENT_ID;
+  // it is accepted on top of the web rule below and never replaces it.
+  if (!googleAudienceAllowed(payload.aud, env)) {
+    const configured = allowedGoogleClientIds(env);
+    throw new Error('Audience mismatch. Token aud: ' + payload.aud + (configured.length ? ', expected one of: ' + configured.join(', ') : ''));
   }
   
   return {
