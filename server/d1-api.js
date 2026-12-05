@@ -34,6 +34,12 @@ import {
   scheduleShiftIssueKey
 } from '../js/schedule-shifts.mjs';
 import { groupScheduleChangeRows } from '../js/schedule-change-groups.mjs';
+import {
+  buildCaptureIssue,
+  findRowNameForMachine,
+  normalizeCapturePhotos,
+  shiftForLocalMinutes
+} from './capture-payloads.mjs';
 
 function jsonResponse(body, init = {}) {
   return new Response(JSON.stringify(body), {
@@ -960,6 +966,119 @@ async function upsertIssueWriteBundle(db, plantId, body, user, { updateCreatedAt
     attachmentCount: attachmentRows.length,
     eventCount: eventRows.length
   });
+}
+
+// Photos sent from the WorkCam iOS app (or any client that only has photos to
+// add). Adds them to an issue without rewriting the issue row, so a client
+// doesn't need the full issue payload the browser keeps.
+async function appendIssueAttachments(db, plantId, issueId, body = {}, user) {
+  await requirePlantPermission(db, plantId, user, 'canEditIssue');
+  const existing = await first(
+    db,
+    'SELECT issue_id FROM issues WHERE plant_id = ? AND issue_id = ? LIMIT 1',
+    plantId,
+    issueId
+  );
+  if (!existing) {
+    return jsonResponse({ error: 'Issue not found' }, { status: 404 });
+  }
+  const now = nowIso();
+  const incoming = Array.isArray(body.attachments) ? body.attachments : (body.storagePath ? [body] : []);
+  const photos = normalizeCapturePhotos(plantId, issueId, incoming, user, now);
+  if (!photos.length) {
+    throw Object.assign(new Error('No photos uploaded for this issue were found in the request.'), { status: 400 });
+  }
+  const rows = photos.map((photo, index) => buildAttachmentRowFromClient(plantId, issueId, photo, index));
+  const attachmentColumns = await all(db, 'PRAGMA table_info(issue_attachments)');
+  const hasTakenAt = attachmentColumns.some(column => column.name === 'taken_at');
+  const columns = [
+    'attachment_id', 'issue_id', 'plant_id', 'type', 'solution_revision_id', 'file_name', 'content_type', 'storage_bucket',
+    'storage_path', 'thumbnail_path', 'download_url', 'uploaded_by_uid', 'uploaded_by_name',
+    ...(hasTakenAt ? ['taken_at'] : []), 'uploaded_at', 'size_bytes', 'schema_version'
+  ];
+  const insertSql = `INSERT OR IGNORE INTO issue_attachments (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`;
+  const source = stringOrNull(body.source) || 'workcam';
+  const statements = rows.map(row => db.prepare(insertSql).bind(...columns.map(column => row[column] ?? null)));
+  statements.push(db.prepare(`
+    UPDATE issues
+    SET photo_count = (SELECT COUNT(*) FROM issue_attachments WHERE plant_id = ? AND issue_id = ? AND type = 'photo'),
+        updated_at = ?, updated_by_uid = ?, updated_by_name = ?
+    WHERE plant_id = ? AND issue_id = ?
+  `).bind(plantId, issueId, now, user.uid, user.name, plantId, issueId));
+  const eventRow = buildEventRowFromClient(plantId, issueId, {
+    type: 'photo_attached',
+    eventAt: now,
+    actor: { uid: user.uid, name: user.name },
+    payload: { count: rows.length, source, note: stringOrNull(body.note) || '' },
+    dedupeKey: stringOrNull(body.requestId) ? `capture:${issueId}:${body.requestId}` : null
+  });
+  statements.push(db.prepare(`
+    INSERT OR IGNORE INTO issue_events (
+      event_id, issue_id, plant_id, event_type, event_at, actor_uid, actor_name, payload_json, dedupe_key, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).bind(eventRow.event_id, eventRow.issue_id, eventRow.plant_id, eventRow.event_type, eventRow.event_at, eventRow.actor_uid, eventRow.actor_name, eventRow.payload_json, eventRow.dedupe_key, eventRow.created_at));
+  await db.batch(statements);
+  const saved = await first(db, 'SELECT * FROM issues WHERE plant_id = ? AND issue_id = ? LIMIT 1', plantId, issueId);
+  return jsonResponse({ issue: serializeIssue(saved), attachmentCount: rows.length }, { status: 201 });
+}
+
+// Logs a new "open" issue for a press from photos taken in WorkCam. The server
+// builds the issue the same way the browser does, so phones don't need to know
+// the issue schema. The client picks issueId (and uploads photos under it
+// first), which also makes retries safe.
+async function createCaptureIssue(db, plantId, body = {}, user) {
+  await requirePlantPermission(db, plantId, user, 'canCreateIssue');
+  const issueId = stringOrNull(body.issueId);
+  if (!issueId || !/^[A-Za-z0-9_-]{8,64}$/.test(issueId)) {
+    throw Object.assign(new Error('issueId must be 8-64 letters, digits, - or _.'), { status: 400 });
+  }
+  const machineCode = stringOrNull(body.machineCode);
+  if (!machineCode) {
+    throw Object.assign(new Error('machineCode is required.'), { status: 400 });
+  }
+  const already = await first(db, 'SELECT * FROM issues WHERE plant_id = ? AND issue_id = ? LIMIT 1', plantId, issueId);
+  if (already) {
+    return jsonResponse({ issue: serializeIssue(already), attachmentCount: 0, alreadyExisted: true });
+  }
+  const [pressConfigRow, statusConfigRow] = await Promise.all([
+    first(db, 'SELECT presses_json FROM plant_press_config WHERE plant_id = ? LIMIT 1', plantId),
+    first(db, 'SELECT statuses_json FROM plant_status_config WHERE plant_id = ? LIMIT 1', plantId)
+  ]);
+  const presses = safeJson(pressConfigRow?.presses_json, {}) || {};
+  const statuses = safeJson(statusConfigRow?.statuses_json, {}) || {};
+  const now = new Date();
+  const photos = normalizeCapturePhotos(plantId, issueId, body.photos, user, now.toISOString());
+  const note = stringOrNull(body.note) || '';
+  const issue = buildCaptureIssue({
+    plantId,
+    machineCode,
+    rowName: findRowNameForMachine(presses, machineCode),
+    note,
+    dateTime: stringOrNull(body.dateTime),
+    dateKey: /^\d{4}-\d{2}-\d{2}$/.test(String(body.dateKey || '')) ? body.dateKey : null,
+    shift: shiftForLocalMinutes(body.localMinutes),
+    actor: user,
+    statusDef: statuses.open,
+    photoCount: photos.length,
+    now
+  });
+  const actor = { uid: user.uid, name: user.name };
+  const eventAt = now.toISOString();
+  const events = [
+    { type: 'issue_created', eventAt, actor, payload: { machineCode, note: issue.note, initialStatusKey: 'open', initialSubStatusKey: '', urgent: false, qualityDefect: null, source: 'workcam' } },
+    { type: 'status_changed', eventAt, actor, payload: { fromStatusKey: null, fromSubStatusKey: null, toStatusKey: 'open', toSubStatusKey: '', note: '' } }
+  ];
+  if (photos.length) {
+    events.push({ type: 'photo_attached', eventAt, actor, payload: { count: photos.length, source: 'workcam' } });
+  }
+  const response = await upsertIssueWriteBundle(db, plantId, {
+    issueId,
+    issue,
+    attachments: photos,
+    permissionName: 'canCreateIssue',
+    events: events.map((event, index) => ({ ...event, eventId: `evt_wc_${issueId}_${index}` }))
+  }, user);
+  return new Response(response.body, { status: 201, headers: response.headers });
 }
 
 async function deleteIssue(db, plantId, issueId, user) {
@@ -3854,6 +3973,8 @@ export async function handleD1ApiRequest(request, env, { authenticateRequest } =
     const issueDeleteMatch = request.method === 'DELETE' && url.pathname.match(/^\/api\/plants\/([^/]+)\/issues\/([^/]+)$/);
     const eventsMatch = request.method === 'GET' && url.pathname.match(/^\/api\/plants\/([^/]+)\/issues\/([^/]+)\/events$/);
     const attachmentsMatch = request.method === 'GET' && url.pathname.match(/^\/api\/plants\/([^/]+)\/issues\/([^/]+)\/attachments$/);
+    const attachmentAppendMatch = request.method === 'POST' && url.pathname.match(/^\/api\/plants\/([^/]+)\/issues\/([^/]+)\/attachments$/);
+    const captureIssueCreateMatch = request.method === 'POST' && url.pathname.match(/^\/api\/plants\/([^/]+)\/capture\/issues$/);
     const notesMatch = request.method === 'GET' && url.pathname.match(/^\/api\/plants\/([^/]+)\/notes$/);
     const noteCreateMatch = request.method === 'POST' && url.pathname.match(/^\/api\/plants\/([^/]+)\/notes$/);
     const noteUpdateMatch = request.method === 'PATCH' && url.pathname.match(/^\/api\/plants\/([^/]+)\/notes\/([^/]+)$/);
@@ -3878,7 +3999,7 @@ export async function handleD1ApiRequest(request, env, { authenticateRequest } =
     const reportsDohMatch = request.method === 'GET' && url.pathname.match(/^\/api\/plants\/([^/]+)\/reports\/doh$/);
     const reportsRunsMatch = request.method === 'GET' && url.pathname.match(/^\/api\/plants\/([^/]+)\/reports\/runs$/);
 
-    if (!meMatch && !meUpdateMatch && !meStorePurchaseMatch && !mePushTokenMatch && !accessRequestCreateSelfMatch && !plantsListMatch && !plantCreateMatch && !bootstrapMatch && !dailySchedulesMatch && !dailyScheduleMatch && !plantMembersMatch && !plantMemberCreateMatch && !plantMemberUpdateMatch && !plantMemberDeleteMatch && !accessRequestsMatch && !accessRequestUpdateMatch && !statusConfigMatch && !statusConfigUpdateMatch && !pressConfigMatch && !pressConfigUpdateMatch && !storeConfigMatch && !storeConfigUpdateMatch && !roleAlertRoutingMatch && !roleAlertRoutingUpdateMatch && !gamificationMatch && !gamificationAwardMatch && !gamificationAdminMatch && !gamificationAdminUpdateMatch && !gamificationLeaderboardResetMatch && !userDirectoryMatch && !roleAlertsMatch && !roleAlertCreateMatch && !roleAlertUpdateMatch && !issuesMatch && !similarFixesMatch && !issueSimilarFixesSaveMatch && !issueSimilarFixesGetMatch && !issueCreateMatch && !issueMatch && !issueUpdateMatch && !issueDeleteMatch && !eventsMatch && !attachmentsMatch && !notesMatch && !noteCreateMatch && !noteUpdateMatch && !noteDeleteMatch && !noteAttachmentsMatch && !noteAttachmentCreateMatch && !noteAttachmentDeleteMatch && !todosMatch && !todoCreateMatch && !todoUpdateMatch && !todoDeleteMatch && !conversationsMatch && !conversationCreateMatch && !conversationMessagesMatch && !conversationMessageCreateMatch && !conversationReadMatch && !wikiPagesMatch && !wikiPageMatch && !wikiRevisionSaveMatch && !wikiPageDeleteMatch && !wikiAttachmentCreateMatch && !reportsDohMatch && !reportsRunsMatch) {
+    if (!meMatch && !meUpdateMatch && !meStorePurchaseMatch && !mePushTokenMatch && !accessRequestCreateSelfMatch && !plantsListMatch && !plantCreateMatch && !bootstrapMatch && !dailySchedulesMatch && !dailyScheduleMatch && !plantMembersMatch && !plantMemberCreateMatch && !plantMemberUpdateMatch && !plantMemberDeleteMatch && !accessRequestsMatch && !accessRequestUpdateMatch && !statusConfigMatch && !statusConfigUpdateMatch && !pressConfigMatch && !pressConfigUpdateMatch && !storeConfigMatch && !storeConfigUpdateMatch && !roleAlertRoutingMatch && !roleAlertRoutingUpdateMatch && !gamificationMatch && !gamificationAwardMatch && !gamificationAdminMatch && !gamificationAdminUpdateMatch && !gamificationLeaderboardResetMatch && !userDirectoryMatch && !roleAlertsMatch && !roleAlertCreateMatch && !roleAlertUpdateMatch && !issuesMatch && !similarFixesMatch && !issueSimilarFixesSaveMatch && !issueSimilarFixesGetMatch && !issueCreateMatch && !issueMatch && !issueUpdateMatch && !issueDeleteMatch && !eventsMatch && !attachmentsMatch && !attachmentAppendMatch && !captureIssueCreateMatch && !notesMatch && !noteCreateMatch && !noteUpdateMatch && !noteDeleteMatch && !noteAttachmentsMatch && !noteAttachmentCreateMatch && !noteAttachmentDeleteMatch && !todosMatch && !todoCreateMatch && !todoUpdateMatch && !todoDeleteMatch && !conversationsMatch && !conversationCreateMatch && !conversationMessagesMatch && !conversationMessageCreateMatch && !conversationReadMatch && !wikiPagesMatch && !wikiPageMatch && !wikiRevisionSaveMatch && !wikiPageDeleteMatch && !wikiAttachmentCreateMatch && !reportsDohMatch && !reportsRunsMatch) {
       return null;
     }
 
@@ -4032,6 +4153,12 @@ export async function handleD1ApiRequest(request, env, { authenticateRequest } =
     }
     if (eventsMatch) {
       return listIssueEvents(db, decodePathSegment(eventsMatch[1]), decodePathSegment(eventsMatch[2]), user);
+    }
+    if (attachmentAppendMatch) {
+      return await appendIssueAttachments(db, decodePathSegment(attachmentAppendMatch[1]), decodePathSegment(attachmentAppendMatch[2]), await request.json(), user);
+    }
+    if (captureIssueCreateMatch) {
+      return await createCaptureIssue(db, decodePathSegment(captureIssueCreateMatch[1]), await request.json(), user);
     }
     if (attachmentsMatch) {
       return listIssueAttachments(db, decodePathSegment(attachmentsMatch[1]), decodePathSegment(attachmentsMatch[2]), user);

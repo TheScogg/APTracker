@@ -94,6 +94,13 @@ function base64urlToBytes(str) {
   return bytes;
 }
 
+function allowedGoogleClientIds(env = {}) {
+  return [env.GOOGLE_CLIENT_ID, env.GOOGLE_IOS_CLIENT_ID]
+    .flatMap(value => String(value || '').split(','))
+    .map(value => value.trim())
+    .filter(Boolean);
+}
+
 async function verifyGoogleIdToken(token, env) {
   if (!token) throw new Error('Token is empty');
   const parts = token.split('.');
@@ -136,10 +143,13 @@ async function verifyGoogleIdToken(token, env) {
   const validIssuers = ['accounts.google.com', 'https://accounts.google.com'];
   if (!validIssuers.includes(payload.iss)) throw new Error('Invalid issuer: ' + payload.iss);
   
-  const allowedClientId = env.GOOGLE_CLIENT_ID || '';
-  if (allowedClientId && payload.aud !== allowedClientId) {
-    throw new Error('Audience mismatch. Token aud: ' + payload.aud + ', expected: ' + allowedClientId);
-  } else if (!allowedClientId) {
+  // GOOGLE_CLIENT_ID may list several client IDs separated by commas: the web
+  // app's, plus the iOS one the WorkCam camera app signs in with
+  // (GOOGLE_IOS_CLIENT_ID can hold that one on its own).
+  const allowedClientIds = allowedGoogleClientIds(env);
+  if (allowedClientIds.length && !allowedClientIds.includes(payload.aud)) {
+    throw new Error('Audience mismatch. Token aud: ' + payload.aud + ', expected one of: ' + allowedClientIds.join(', '));
+  } else if (!allowedClientIds.length) {
     if (!payload.aud.startsWith('943200266003-')) {
       throw new Error('Audience project mismatch. Token aud: ' + payload.aud);
     }
