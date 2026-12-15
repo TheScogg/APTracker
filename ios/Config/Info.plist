@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>APTrackerAppGroup</key>
+	<string>$(APTRACKER_APP_GROUP)</string>
 	<key>APTrackerAPIBaseURL</key>
 	<string>$(APTRACKER_API_BASE_URL)</string>
 	<key>APTrackerGoogleClientID</key>
