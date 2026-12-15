@@ -1,0 +1,22 @@
+// Settings for the AP Tracker iOS app. Edit these, not the project file.
+//
+// URLs: xcconfig treats "//" as a comment, so write "https:/$()/" instead of "https://".
+
+// Your Apple Developer team (Xcode > Settings > Accounts shows it). Leave empty to pick it in Xcode.
+DEVELOPMENT_TEAM =
+
+// Must match the iOS OAuth client you create in Google Cloud (see docs/ios-app.md).
+PRODUCT_BUNDLE_IDENTIFIER = com.aptracker.floor
+
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+// The AP Tracker server (the Cloudflare Worker). Can also be changed in the app's Settings.
+APTRACKER_API_BASE_URL = https:/$()/ap-tracker.com
+
+// iOS OAuth client ID from Google Cloud, for example 943200266003-abc123.apps.googleusercontent.com
+APTRACKER_GOOGLE_CLIENT_ID =
+
+// The same ID reversed, used as the sign-in redirect URL scheme,
+// for example com.googleusercontent.apps.943200266003-abc123
+APTRACKER_GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.not-configured
