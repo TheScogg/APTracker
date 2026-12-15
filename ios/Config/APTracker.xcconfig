@@ -8,6 +8,10 @@ DEVELOPMENT_TEAM =
 // Must match the iOS OAuth client you create in Google Cloud (see docs/ios-app.md).
 PRODUCT_BUNDLE_IDENTIFIER = com.aptracker.floor
 
+// App Group shared by the app and its Open Press Issues widget. Keep it "group." + the bundle ID above.
+// With automatic signing Xcode registers it for you; it also serves as the shared keychain group.
+APTRACKER_APP_GROUP = group.com.aptracker.floor
+
 MARKETING_VERSION = 0.1.0
 CURRENT_PROJECT_VERSION = 1
 

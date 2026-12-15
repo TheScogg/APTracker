@@ -39,6 +39,9 @@ actor SessionManager {
 
     var signedInEmail: String? { Keychain.string(for: Keys.email) }
 
+    /// When the current app session runs out (shared with the widget).
+    var currentExpiry: Date? { expiresAt }
+
     /// A token that is good for at least a few more minutes.
     func validToken() async throws -> String {
         if let sessionToken, let expiresAt, expiresAt.timeIntervalSinceNow > 300 {

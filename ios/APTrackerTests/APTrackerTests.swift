@@ -109,3 +109,35 @@ final class HelperTests: XCTestCase {
         XCTAssertNotNil(id.range(of: "^[A-Za-z0-9_-]{8,64}$", options: .regularExpression))
     }
 }
+
+final class WidgetSnapshotTests: XCTestCase {
+    func testSnapshotKeepsOnlyOpenIssuesAndCountsToday() throws {
+        let json = """
+        {
+          "issues": [
+            { "issueId": "a", "machineCode": "4.11", "note": "Oil leak", "currentStatusKey": "maintenance", "highPriority": true,
+              "createdAt": "2026-12-15T08:00:00.000Z", "reportingDateKey": "2026-12-15" },
+            { "issueId": "b", "machineCode": "2.07", "note": "Short shots", "currentStatusKey": "resolved", "isResolved": true,
+              "createdAt": "2026-12-15T09:00:00.000Z", "reportingDateKey": "2026-12-15" },
+            { "issueId": "c", "machineCode": "1.02", "title": "Robot fault", "currentStatusKey": "controlman",
+              "createdAt": "2026-12-14T09:00:00.000Z", "reportingDateKey": "2026-12-14" }
+          ]
+        }
+        """
+        let issues = try JSONDecoder().decode(IssueListResponse.self, from: Data(json.utf8)).issues
+        let snapshot = AppModel.widgetSnapshot(plantId: "ap4", plantName: "Plant 4", issues: issues, catalog: StatusCatalog(statuses: nil))
+
+        XCTAssertEqual(snapshot.issues.map(\.id), ["a", "c"])
+        XCTAssertEqual(snapshot.issues.first?.statusLabel, "Maintenance")
+        XCTAssertEqual(snapshot.issues.first?.hexColor, "#eab308")
+        XCTAssertEqual(snapshot.sortedForDisplay.first?.id, "a")
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let noon = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-15T12:00:00Z"))
+        XCTAssertEqual(snapshot.reportedToday(now: noon, calendar: calendar).map(\.id), ["a"])
+
+        let data = try JSONEncoder().encode(snapshot)
+        XCTAssertEqual(try JSONDecoder().decode(OpenIssuesSnapshot.self, from: data), snapshot)
+    }
+}

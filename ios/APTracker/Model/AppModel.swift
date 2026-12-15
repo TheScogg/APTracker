@@ -105,6 +105,7 @@ final class AppModel {
         membership = nil
         issues = []
         phase = .signedOut
+        clearWidgetSnapshot()
     }
 
     private func loadUser() async {
@@ -148,6 +149,7 @@ final class AppModel {
             issues = loaded
             lastRefreshed = Date()
             phase = .ready
+            publishWidgetSnapshot()
             startPolling()
             let plantId = plant.plantId
             Task { try? await api.setLastPlant(plantId) }
@@ -173,6 +175,7 @@ final class AppModel {
             guard membership?.plantId == plantId else { return } // plant changed meanwhile
             issues = loaded
             lastRefreshed = Date()
+            publishWidgetSnapshot()
             if banner?.hasPrefix("Can't reach") == true { banner = nil }
         } catch {
             handle(error)
@@ -202,6 +205,7 @@ final class AppModel {
         } else {
             issues.insert(issue, at: 0)
         }
+        publishWidgetSnapshot()
     }
 
     func can(_ permission: Permission) -> Bool {
