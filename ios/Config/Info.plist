@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>APTrackerAPIBaseURL</key>
+	<string>$(APTRACKER_API_BASE_URL)</string>
+	<key>APTrackerGoogleClientID</key>
+	<string>$(APTRACKER_GOOGLE_CLIENT_ID)</string>
+	<key>APTrackerGoogleRedirectScheme</key>
+	<string>$(APTRACKER_GOOGLE_REVERSED_CLIENT_ID)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>Google sign-in</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>$(APTRACKER_GOOGLE_REVERSED_CLIENT_ID)</string>
+			</array>
+		</dict>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+</dict>
+</plist>

@@ -17,3 +17,8 @@ batch-import-results.json
 schedule-ocr.py
 .venv/
 deepseek-recommendations.txt
+# Xcode
+ios/**/xcuserdata/
+ios/**/*.xcuserstate
+ios/build/
+ios/DerivedData/

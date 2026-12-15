@@ -40,6 +40,7 @@ import {
   normalizeCapturePhotos,
   shiftForLocalMinutes
 } from './capture-payloads.mjs';
+import { buildStatusChange } from './status-change.mjs';
 
 function jsonResponse(body, init = {}) {
   return new Response(JSON.stringify(body), {
@@ -1064,12 +1065,14 @@ async function createCaptureIssue(db, plantId, body = {}, user) {
   });
   const actor = { uid: user.uid, name: user.name };
   const eventAt = now.toISOString();
+  // WorkCam doesn't send a source; the native iOS app sends "ios".
+  const source = ['ios', 'workcam'].includes(String(body.source || '')) ? body.source : 'workcam';
   const events = [
-    { type: 'issue_created', eventAt, actor, payload: { machineCode, note: issue.note, initialStatusKey: 'open', initialSubStatusKey: '', urgent: false, qualityDefect: null, source: 'workcam' } },
+    { type: 'issue_created', eventAt, actor, payload: { machineCode, note: issue.note, initialStatusKey: 'open', initialSubStatusKey: '', urgent: false, qualityDefect: null, source } },
     { type: 'status_changed', eventAt, actor, payload: { fromStatusKey: null, fromSubStatusKey: null, toStatusKey: 'open', toSubStatusKey: '', note: '' } }
   ];
   if (photos.length) {
-    events.push({ type: 'photo_attached', eventAt, actor, payload: { count: photos.length, source: 'workcam' } });
+    events.push({ type: 'photo_attached', eventAt, actor, payload: { count: photos.length, source } });
   }
   const response = await upsertIssueWriteBundle(db, plantId, {
     issueId,
@@ -1079,6 +1082,58 @@ async function createCaptureIssue(db, plantId, body = {}, user) {
     events: events.map((event, index) => ({ ...event, eventId: `evt_wc_${issueId}_${index}` }))
   }, user);
   return new Response(response.body, { status: 201, headers: response.headers });
+}
+
+// Status change for clients that only know the issue id, such as the native iOS
+// app. Built server-side (see status-change.mjs) so the phone never has to
+// round-trip the full issue row.
+async function changeIssueStatus(db, plantId, issueId, body = {}, user) {
+  await requirePlantPermission(db, plantId, user, 'canViewPlant');
+  const row = await first(db, 'SELECT * FROM issues WHERE plant_id = ? AND issue_id = ? LIMIT 1', plantId, issueId);
+  if (!row) {
+    return jsonResponse({ error: 'Issue not found' }, { status: 404 });
+  }
+  const requestId = stringOrNull(body.requestId);
+  const dedupeKey = requestId ? `status:${issueId}:${String(requestId).slice(0, 80)}` : null;
+  if (dedupeKey) {
+    const seen = await first(db, 'SELECT event_id FROM issue_events WHERE plant_id = ? AND issue_id = ? AND dedupe_key = ? LIMIT 1', plantId, issueId, dedupeKey);
+    if (seen) {
+      return jsonResponse({ issue: serializeIssue(row), alreadyApplied: true });
+    }
+  }
+  const statusConfigRow = await first(db, 'SELECT statuses_json FROM plant_status_config WHERE plant_id = ? LIMIT 1', plantId);
+  const statuses = safeJson(statusConfigRow?.statuses_json, {}) || {};
+  const now = new Date();
+  const change = buildStatusChange(row, body, { actor: user, statuses, now });
+  const changesResolution = change.isResolving || change.isReopening;
+  await requirePlantPermission(db, plantId, user, changesResolution ? 'canResolveIssue' : 'canEditIssue');
+
+  const columnNames = Object.keys(change.columns);
+  const statements = [
+    db.prepare(`UPDATE issues SET ${columnNames.map(name => `${name} = ?`).join(', ')} WHERE plant_id = ? AND issue_id = ?`)
+      .bind(...columnNames.map(name => change.columns[name]), plantId, issueId)
+  ];
+  const eventAt = now.toISOString();
+  const source = stringOrNull(body.source) || 'ios';
+  change.events.forEach((event, index) => {
+    const eventRow = buildEventRowFromClient(plantId, issueId, {
+      eventId: `evt_st_${now.getTime().toString(36)}_${Math.random().toString(36).slice(2, 8)}_${index}`,
+      type: event.type,
+      eventAt,
+      actor: { uid: user.uid, name: user.name },
+      payload: { ...event.payload, source },
+      // The status_changed event carries the retry key, so a resend is a no-op.
+      dedupeKey: event.type === 'status_changed' ? dedupeKey : null
+    }, index);
+    statements.push(db.prepare(`
+      INSERT INTO issue_events (
+        event_id, issue_id, plant_id, event_type, event_at, actor_uid, actor_name, payload_json, dedupe_key, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).bind(eventRow.event_id, eventRow.issue_id, eventRow.plant_id, eventRow.event_type, eventRow.event_at, eventRow.actor_uid, eventRow.actor_name, eventRow.payload_json, eventRow.dedupe_key, eventRow.created_at));
+  });
+  await db.batch(statements);
+  const saved = await first(db, 'SELECT * FROM issues WHERE plant_id = ? AND issue_id = ? LIMIT 1', plantId, issueId);
+  return jsonResponse({ issue: serializeIssue(saved), eventCount: change.events.length });
 }
 
 async function deleteIssue(db, plantId, issueId, user) {
@@ -3975,6 +4030,7 @@ export async function handleD1ApiRequest(request, env, { authenticateRequest } =
     const attachmentsMatch = request.method === 'GET' && url.pathname.match(/^\/api\/plants\/([^/]+)\/issues\/([^/]+)\/attachments$/);
     const attachmentAppendMatch = request.method === 'POST' && url.pathname.match(/^\/api\/plants\/([^/]+)\/issues\/([^/]+)\/attachments$/);
     const captureIssueCreateMatch = request.method === 'POST' && url.pathname.match(/^\/api\/plants\/([^/]+)\/capture\/issues$/);
+    const issueStatusChangeMatch = request.method === 'POST' && url.pathname.match(/^\/api\/plants\/([^/]+)\/issues\/([^/]+)\/status$/);
     const notesMatch = request.method === 'GET' && url.pathname.match(/^\/api\/plants\/([^/]+)\/notes$/);
     const noteCreateMatch = request.method === 'POST' && url.pathname.match(/^\/api\/plants\/([^/]+)\/notes$/);
     const noteUpdateMatch = request.method === 'PATCH' && url.pathname.match(/^\/api\/plants\/([^/]+)\/notes\/([^/]+)$/);
@@ -3999,7 +4055,7 @@ export async function handleD1ApiRequest(request, env, { authenticateRequest } =
     const reportsDohMatch = request.method === 'GET' && url.pathname.match(/^\/api\/plants\/([^/]+)\/reports\/doh$/);
     const reportsRunsMatch = request.method === 'GET' && url.pathname.match(/^\/api\/plants\/([^/]+)\/reports\/runs$/);
 
-    if (!meMatch && !meUpdateMatch && !meStorePurchaseMatch && !mePushTokenMatch && !accessRequestCreateSelfMatch && !plantsListMatch && !plantCreateMatch && !bootstrapMatch && !dailySchedulesMatch && !dailyScheduleMatch && !plantMembersMatch && !plantMemberCreateMatch && !plantMemberUpdateMatch && !plantMemberDeleteMatch && !accessRequestsMatch && !accessRequestUpdateMatch && !statusConfigMatch && !statusConfigUpdateMatch && !pressConfigMatch && !pressConfigUpdateMatch && !storeConfigMatch && !storeConfigUpdateMatch && !roleAlertRoutingMatch && !roleAlertRoutingUpdateMatch && !gamificationMatch && !gamificationAwardMatch && !gamificationAdminMatch && !gamificationAdminUpdateMatch && !gamificationLeaderboardResetMatch && !userDirectoryMatch && !roleAlertsMatch && !roleAlertCreateMatch && !roleAlertUpdateMatch && !issuesMatch && !similarFixesMatch && !issueSimilarFixesSaveMatch && !issueSimilarFixesGetMatch && !issueCreateMatch && !issueMatch && !issueUpdateMatch && !issueDeleteMatch && !eventsMatch && !attachmentsMatch && !attachmentAppendMatch && !captureIssueCreateMatch && !notesMatch && !noteCreateMatch && !noteUpdateMatch && !noteDeleteMatch && !noteAttachmentsMatch && !noteAttachmentCreateMatch && !noteAttachmentDeleteMatch && !todosMatch && !todoCreateMatch && !todoUpdateMatch && !todoDeleteMatch && !conversationsMatch && !conversationCreateMatch && !conversationMessagesMatch && !conversationMessageCreateMatch && !conversationReadMatch && !wikiPagesMatch && !wikiPageMatch && !wikiRevisionSaveMatch && !wikiPageDeleteMatch && !wikiAttachmentCreateMatch && !reportsDohMatch && !reportsRunsMatch) {
+    if (!meMatch && !meUpdateMatch && !meStorePurchaseMatch && !mePushTokenMatch && !accessRequestCreateSelfMatch && !plantsListMatch && !plantCreateMatch && !bootstrapMatch && !dailySchedulesMatch && !dailyScheduleMatch && !plantMembersMatch && !plantMemberCreateMatch && !plantMemberUpdateMatch && !plantMemberDeleteMatch && !accessRequestsMatch && !accessRequestUpdateMatch && !statusConfigMatch && !statusConfigUpdateMatch && !pressConfigMatch && !pressConfigUpdateMatch && !storeConfigMatch && !storeConfigUpdateMatch && !roleAlertRoutingMatch && !roleAlertRoutingUpdateMatch && !gamificationMatch && !gamificationAwardMatch && !gamificationAdminMatch && !gamificationAdminUpdateMatch && !gamificationLeaderboardResetMatch && !userDirectoryMatch && !roleAlertsMatch && !roleAlertCreateMatch && !roleAlertUpdateMatch && !issuesMatch && !similarFixesMatch && !issueSimilarFixesSaveMatch && !issueSimilarFixesGetMatch && !issueCreateMatch && !issueMatch && !issueUpdateMatch && !issueDeleteMatch && !eventsMatch && !attachmentsMatch && !attachmentAppendMatch && !captureIssueCreateMatch && !issueStatusChangeMatch && !notesMatch && !noteCreateMatch && !noteUpdateMatch && !noteDeleteMatch && !noteAttachmentsMatch && !noteAttachmentCreateMatch && !noteAttachmentDeleteMatch && !todosMatch && !todoCreateMatch && !todoUpdateMatch && !todoDeleteMatch && !conversationsMatch && !conversationCreateMatch && !conversationMessagesMatch && !conversationMessageCreateMatch && !conversationReadMatch && !wikiPagesMatch && !wikiPageMatch && !wikiRevisionSaveMatch && !wikiPageDeleteMatch && !wikiAttachmentCreateMatch && !reportsDohMatch && !reportsRunsMatch) {
       return null;
     }
 
@@ -4156,6 +4212,9 @@ export async function handleD1ApiRequest(request, env, { authenticateRequest } =
     }
     if (attachmentAppendMatch) {
       return await appendIssueAttachments(db, decodePathSegment(attachmentAppendMatch[1]), decodePathSegment(attachmentAppendMatch[2]), await request.json(), user);
+    }
+    if (issueStatusChangeMatch) {
+      return await changeIssueStatus(db, decodePathSegment(issueStatusChangeMatch[1]), decodePathSegment(issueStatusChangeMatch[2]), await request.json(), user);
     }
     if (captureIssueCreateMatch) {
       return await createCaptureIssue(db, decodePathSegment(captureIssueCreateMatch[1]), await request.json(), user);
